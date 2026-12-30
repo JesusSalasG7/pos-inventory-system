@@ -268,9 +268,10 @@ consulta, con caché de 6 horas.
 counted_amount_ves, difference_usd}`. Abierta ⇔ `closed_at == null`. `opening_float` está en USD.
 `CashExpense`: `{id, cash_session, reason, amount, currency, created_by, created_at}`.
 `CashCountSummary`: `{opening_float, cash_sales_usd, cash_sales_ves, electronic_sales_usd,
-electronic_sales_ves, expenses_usd, expenses_ves, credit_cash_usd, credit_cash_ves,
-credit_electronic_ves, expected_cash_usd, expected_cash_ves}`. `credit_*` son los abonos de
-deudas cobrados en la caja; lo vendido a crédito no entra en ningún total del arqueo.
+electronic_sales_ves, electronic_sales_bcv_usd, expenses_usd, expenses_ves, credit_cash_usd,
+credit_cash_ves, credit_electronic_ves, credit_electronic_bcv_usd, expected_cash_usd,
+expected_cash_ves}`. `credit_*` son los abonos de deudas cobrados en la caja; lo vendido a crédito
+no entra en ningún total del arqueo. `*_bcv_usd` es el equivalente en USD a la tasa del BCV.
 
 `SessionSalesReport`: `{sales_count, total_usd, total_ves, cost_usd, cost_ves, profit_usd,
 profit_ves, payments: [{method, currency, amount}], products: [{product, product_name, quantity,
@@ -303,7 +304,7 @@ sales_usd, sales_ves, cost_usd, cost_ves, profit_usd, profit_ves}], credit_colle
 | `GET sales/` | Operador | `?branch=`, `?cash_session=<id>`, `?date_from=`, `?date_to=` | Página de `Sale`, más reciente primero |
 | `POST sales/` | Operador | Ver abajo | 201 `Sale` |
 | `GET sales/<id>/` | Operador | — | `Sale` |
-| `GET sales/reports/summary/` | Operador | `?branch=`, `?date_from=`, `?date_to=` | `{sales_count, total_usd, total_ves}` |
+| `GET sales/reports/summary/` | Operador | `?branch=`, `?date_from=`, `?date_to=` | `{sales_count, total_usd, total_ves, total_bcv_usd}` |
 
 ### `POST sales/`
 

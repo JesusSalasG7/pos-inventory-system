@@ -7,7 +7,9 @@ import 'package:pos_app/core/domain/enums.dart';
 import 'package:pos_app/core/l10n/strings.dart';
 import 'package:pos_app/core/theme/app_theme.dart';
 import 'package:pos_app/features/exchange_rate/presentation/providers/active_rate_provider.dart';
+import 'package:pos_app/features/inventory/domain/entities/product.dart';
 import 'package:pos_app/features/inventory/presentation/providers/inventory_providers.dart';
+import 'package:pos_app/features/inventory/presentation/providers/inventory_settings_provider.dart';
 import 'package:pos_app/features/inventory/presentation/screens/inventory_screen.dart';
 import 'package:pos_app/features/inventory/presentation/screens/product_detail_screen.dart';
 
@@ -27,17 +29,28 @@ void main() {
   late FakeInventoryRepository inventory;
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester, Widget screen, {required AppUser user}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget screen, {
+    required AppUser user,
+    List<StockedProduct>? items,
+    MinimumStockMode mode = MinimumStockMode.manual,
+  }) async {
     tester.view.physicalSize = const Size(393, 2200) * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
 
     inventory = FakeInventoryRepository()
-      ..seed('VILLA_LIBERTAD', [
-        stocked(chlorine, '48.5', minimum: '10'),
-        stocked(broom, '3', minimum: '5'),
-        stocked(oldSoap, '0'),
-      ]);
+      ..settings = InventorySettings(minimumStockMode: mode)
+      ..seed(
+        'VILLA_LIBERTAD',
+        items ??
+            [
+              stocked(chlorine, '48.5', minimum: '10'),
+              stocked(broom, '3', minimum: '5'),
+              stocked(oldSoap, '0'),
+            ],
+      );
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: sessionOverrides(
@@ -52,6 +65,7 @@ void main() {
     await tester.runAsync(() async {
       await settledSession(container);
       await container.read(activeRateProvider.future);
+      await container.read(inventorySettingsControllerProvider.future);
       await container.read(inventoryCatalogProvider.future);
     });
 
@@ -110,9 +124,61 @@ void main() {
     testWidgets('solo un gerente puede crear productos', (tester) async {
       await pump(tester, const InventoryScreen(), user: supervisor());
       expect(find.text(Strings.newProduct), findsNothing);
+      expect(find.text(Strings.minimumStockManualChip), findsNothing);
 
       await pump(tester, const InventoryScreen(), user: manager(assignedBranch: 'VILLA_LIBERTAD'));
       expect(find.text(Strings.newProduct), findsOneWidget);
+      expect(find.text(Strings.minimumStockManualChip), findsOneWidget);
+    });
+
+    testWidgets('un gerente cambia el modo de stock mínimo a dinámico desde Inventario', (
+      tester,
+    ) async {
+      await pump(tester, const InventoryScreen(), user: manager(assignedBranch: 'VILLA_LIBERTAD'));
+
+      await tester.tap(find.text(Strings.minimumStockManualChip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.minimumStockModeDynamic));
+      await settleReload(tester);
+
+      expect(inventory.settings.minimumStockMode, MinimumStockMode.dynamicMode);
+      expect(find.text(Strings.minimumStockModeDynamicSaved), findsOneWidget);
+      expect(find.text(Strings.minimumStockAutoChip), findsOneWidget);
+    });
+
+    testWidgets('en modo dinámico muestra el mínimo y su origen en Por reponer', (tester) async {
+      await pump(
+        tester,
+        const InventoryScreen(),
+        user: supervisor(),
+        mode: MinimumStockMode.dynamicMode,
+        items: [
+          stocked(
+            chlorine,
+            '7.86',
+            minimum: '43.14',
+            minimumSource: MinimumStockSource.week,
+          ),
+          stocked(
+            broom,
+            '2',
+            minimum: '3',
+            minimumSource: MinimumStockSource.month,
+          ),
+        ],
+      );
+
+      await tester.tap(find.text(Strings.onlyLowStockCount(2)));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(Strings.minimumStockWithSource('43,14 L', 'Dinámico (7 días)')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(Strings.minimumStockWithSource('3 und', 'Dinámico (mes)')),
+        findsOneWidget,
+      );
     });
   });
 
@@ -138,6 +204,37 @@ void main() {
       expect(find.text(r'$ 0,50'), findsOneWidget);
       expect(find.text(Strings.changeMinimum), findsOneWidget);
       expect(find.text(Strings.deactivateProduct), findsOneWidget);
+    });
+
+    testWidgets('en modo dinámico muestra el origen y edita el mínimo de respaldo', (tester) async {
+      await pump(
+        tester,
+        const ProductDetailScreen(productId: 1),
+        user: manager(assignedBranch: 'VILLA_LIBERTAD'),
+        mode: MinimumStockMode.dynamicMode,
+        items: [
+          stocked(
+            chlorine,
+            '48.5',
+            minimum: '12',
+            manualMinimum: '4',
+            minimumSource: MinimumStockSource.week,
+          ),
+        ],
+      );
+
+      expect(
+        find.text(Strings.minimumStockWithSource('12 L', 'Últimos 7 días')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(Strings.editFallbackMinimum));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(Strings.currentDynamicMinimum('12 L', 'Últimos 7 días')),
+        findsOneWidget,
+      );
+      expect(find.text('4'), findsOneWidget);
     });
 
     testWidgets('registrar una entrada actualiza el stock y el Kardex', (tester) async {

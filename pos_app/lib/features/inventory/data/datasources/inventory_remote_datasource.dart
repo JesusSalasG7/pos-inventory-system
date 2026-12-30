@@ -110,6 +110,20 @@ class InventoryRemoteDataSource {
     return ProductDto.fromJson(response.data!);
   }
 
+  /// Configuración global del stock mínimo (`inventory-settings/`).
+  Future<InventorySettingsDto> fetchInventorySettings() async {
+    final response = await _dio.get<Map<String, dynamic>>('inventory-settings/');
+    return InventorySettingsDto.fromJson(response.data!);
+  }
+
+  Future<InventorySettingsDto> updateInventorySettings({required String minimumStockMode}) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      'inventory-settings/',
+      data: {'minimum_stock_mode': minimumStockMode},
+    );
+    return InventorySettingsDto.fromJson(response.data!);
+  }
+
   Future<BranchStockDto> setMinimumStock({
     required String branchCode,
     required int productId,

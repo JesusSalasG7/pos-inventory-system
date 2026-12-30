@@ -52,6 +52,9 @@ const backendCodes = [
   'invalid_payment',
   'empty_sale',
   'sale_not_found',
+  'sale_already_cancelled',
+  'sale_not_from_today',
+  'sale_credit_has_payments',
 ];
 
 DioException badResponse(int status, Object? data) {

@@ -1,13 +1,19 @@
+from decimal import Decimal
+
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.inventory.models import (
-    BranchInventory,
     Category,
     InventoryMovement,
+    InventorySettings,
     Product,
+    PurchaseInvoice,
+    PurchaseInvoiceItem,
     Subcategory,
 )
-from core.enums import MovementType
+from core.enums import Currency, MinimumStockSource, MovementType
+from core.money import quantize_money
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -89,14 +95,25 @@ class ProductListQuerySerializer(serializers.Serializer):
     subcategory = serializers.IntegerField(min_value=1, required=False)
 
 
-class BranchInventorySerializer(serializers.ModelSerializer):
-    product_name = serializers.CharField(source="product.name", read_only=True)
-    branch = serializers.CharField(source="branch_id", read_only=True)
-
+class InventorySettingsSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BranchInventory
-        fields = ["id", "product", "product_name", "branch", "current_stock", "minimum_stock"]
-        read_only_fields = fields
+        model = InventorySettings
+        fields = ["minimum_stock_mode"]
+
+
+class BranchInventorySerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    product = serializers.IntegerField(source="product_id", read_only=True)
+    product_name = serializers.CharField(read_only=True)
+    branch = serializers.CharField(read_only=True)
+    current_stock = serializers.DecimalField(max_digits=12, decimal_places=3, read_only=True)
+    # Stock mínimo efectivo que dispara la alerta (dinámico o manual según configuración).
+    minimum_stock = serializers.DecimalField(max_digits=12, decimal_places=3, read_only=True)
+    # Valor manual guardado en la sucursal (también sirve de respaldo sin ventas en 30 días).
+    manual_minimum_stock = serializers.DecimalField(max_digits=12, decimal_places=3, read_only=True)
+    minimum_stock_source = serializers.ChoiceField(
+        choices=MinimumStockSource.choices, read_only=True
+    )
 
 
 class MinimumStockSerializer(serializers.Serializer):
@@ -140,3 +157,86 @@ class InventoryMovementCreateSerializer(serializers.Serializer):
         help_text="Cantidad que entra o se pierde. En un ADJUSTMENT es el stock contado.",
     )
     notes = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+
+class PurchaseInvoiceItemSerializer(serializers.ModelSerializer):
+    product_name = serializers.CharField(source="product.name", read_only=True)
+    unit_of_measure = serializers.CharField(source="product.unit_of_measure", read_only=True)
+    cost_diff_usd = serializers.SerializerMethodField()
+    cost_diff_percent = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PurchaseInvoiceItem
+        fields = [
+            "id",
+            "product",
+            "product_name",
+            "unit_of_measure",
+            "quantity",
+            "unit_cost_input",
+            "previous_cost_usd",
+            "new_cost_usd",
+            "cost_diff_usd",
+            "cost_diff_percent",
+            "subtotal_usd",
+            "cost_updated",
+            "previous_sale_price_usd",
+            "new_sale_price_usd",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.DecimalField(max_digits=14, decimal_places=2))
+    def get_cost_diff_usd(self, obj: PurchaseInvoiceItem) -> str:
+        return str(quantize_money(obj.new_cost_usd - obj.previous_cost_usd))
+
+    @extend_schema_field(serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True))
+    def get_cost_diff_percent(self, obj: PurchaseInvoiceItem) -> str | None:
+        if obj.previous_cost_usd <= 0:
+            return None
+        diff = obj.new_cost_usd - obj.previous_cost_usd
+        pct = quantize_money(diff * Decimal("100") / obj.previous_cost_usd)
+        return str(pct)
+
+
+class PurchaseInvoiceSerializer(serializers.ModelSerializer):
+    branch = serializers.CharField(source="branch_id", read_only=True)
+    items = PurchaseInvoiceItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = PurchaseInvoice
+        fields = [
+            "id",
+            "branch",
+            "supplier_name",
+            "invoice_number",
+            "invoice_date",
+            "currency",
+            "exchange_rate_used",
+            "total_usd",
+            "total_ves",
+            "notes",
+            "created_by",
+            "created_at",
+            "items",
+        ]
+        read_only_fields = fields
+
+
+class PurchaseInvoiceItemCreateSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField(min_value=1)
+    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
+    unit_cost = serializers.DecimalField(max_digits=14, decimal_places=4, min_value=0)
+    update_cost = serializers.BooleanField(required=False, default=True)
+    new_sale_price_usd = serializers.DecimalField(
+        max_digits=14, decimal_places=2, min_value=0, required=False, allow_null=True
+    )
+
+
+class PurchaseInvoiceCreateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
+    supplier_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    invoice_number = serializers.CharField(max_length=60, required=False, allow_blank=True)
+    invoice_date = serializers.DateField(required=False)
+    currency = serializers.ChoiceField(choices=Currency.choices, default=Currency.USD)
+    notes = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    items = PurchaseInvoiceItemCreateSerializer(many=True, allow_empty=False)

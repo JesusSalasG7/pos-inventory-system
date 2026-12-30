@@ -72,6 +72,8 @@ class SaleSerializer(serializers.ModelSerializer):
             "exchange_rate_at_invoice",
             "total_usd",
             "total_ves",
+            "cancelled_at",
+            "cancelled_by",
             "created_at",
             "details",
             "payments",
@@ -83,6 +85,7 @@ class SalesSummarySerializer(serializers.Serializer):
     sales_count = serializers.IntegerField()
     total_usd = serializers.DecimalField(max_digits=14, decimal_places=2)
     total_ves = serializers.DecimalField(max_digits=14, decimal_places=2)
+    total_bcv_usd = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
 
 
 class SalesQuerySerializer(serializers.Serializer):

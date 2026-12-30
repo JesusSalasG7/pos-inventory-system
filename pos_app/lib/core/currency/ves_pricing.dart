@@ -18,13 +18,16 @@ abstract final class VesPricing {
       roundUp ? ceilVes(priceUsd * rate) : CurrencyConverter.usdToVes(priceUsd, rate);
 
   /// Subtotal en VES de una línea (cantidad × precio).
+  ///
+  /// Sin redondeo multiplica cantidad × precio en USD × tasa sin redondear
+  /// antes el subtotal en USD a 2 decimales.
   static Decimal lineSubtotal(
     Decimal quantity,
     Decimal priceUsd,
     Decimal rate, {
     required bool roundUp,
   }) {
-    if (!roundUp) return CurrencyConverter.usdToVes(quantizeMoney(quantity * priceUsd), rate);
+    if (!roundUp) return CurrencyConverter.usdToVes(quantity * priceUsd, rate);
     return quantizeMoney(quantity * unitPrice(priceUsd, rate, roundUp: true));
   }
 

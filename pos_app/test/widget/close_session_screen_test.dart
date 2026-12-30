@@ -65,6 +65,30 @@ void main() {
     expect(find.text(Strings.electronicNote), findsOneWidget);
   });
 
+  testWidgets('muestra el equivalente en dólares (BCV) de punto y pago móvil', (tester) async {
+    await pumpClose(tester);
+    cash
+      ..electronicSalesVes = dec('6000')
+      ..electronicSalesBcvUsd = dec('40')
+      ..creditElectronicVes = dec('1500')
+      ..creditElectronicBcvUsd = dec('10');
+    container.invalidate(sessionSummaryProvider(cash.current!.id));
+    await tester.pumpAndSettle();
+
+    expect(find.text(r'$ 40,00'), findsOneWidget);
+    expect(find.text('Bs 6.000,00'), findsOneWidget);
+    expect(find.text(r'$ 10,00'), findsOneWidget);
+    expect(find.text('Bs 1.500,00'), findsOneWidget);
+
+    cash
+      ..electronicSalesBcvUsd = null
+      ..creditElectronicBcvUsd = null;
+    container.invalidate(sessionSummaryProvider(cash.current!.id));
+    await tester.pumpAndSettle();
+
+    expect(find.text('—'), findsNWidgets(2));
+  });
+
   testWidgets('estima la diferencia en vivo: faltante en rojo, sobrante en verde', (tester) async {
     await pumpClose(tester);
 

@@ -81,6 +81,8 @@ abstract class CashCountSummaryDto with _$CashCountSummaryDto {
     @DecimalConverter() required Decimal creditElectronicVes,
     @DecimalConverter() required Decimal expectedCashUsd,
     @DecimalConverter() required Decimal expectedCashVes,
+    @NullableDecimalConverter() Decimal? electronicSalesBcvUsd,
+    @NullableDecimalConverter() Decimal? creditElectronicBcvUsd,
   }) = _CashCountSummaryDto;
 
   const CashCountSummaryDto._();
@@ -101,6 +103,8 @@ abstract class CashCountSummaryDto with _$CashCountSummaryDto {
     creditElectronicVes: creditElectronicVes,
     expectedCashUsd: expectedCashUsd,
     expectedCashVes: expectedCashVes,
+    electronicSalesBcvUsd: electronicSalesBcvUsd,
+    creditElectronicBcvUsd: creditElectronicBcvUsd,
   );
 }
 

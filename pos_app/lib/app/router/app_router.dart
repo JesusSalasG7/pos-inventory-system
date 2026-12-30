@@ -35,6 +35,10 @@ import 'package:pos_app/features/pos/domain/sale_receipt.dart';
 import 'package:pos_app/features/pos/presentation/screens/checkout_screen.dart';
 import 'package:pos_app/features/pos/presentation/screens/pos_screen.dart';
 import 'package:pos_app/features/pos/presentation/screens/sale_receipt_screen.dart';
+import 'package:pos_app/features/purchases/domain/entities/purchase_invoice.dart';
+import 'package:pos_app/features/purchases/presentation/screens/purchase_invoice_detail_screen.dart';
+import 'package:pos_app/features/purchases/presentation/screens/purchase_invoice_form_screen.dart';
+import 'package:pos_app/features/purchases/presentation/screens/purchase_invoices_screen.dart';
 import 'package:pos_app/features/sales/domain/entities/sale.dart';
 import 'package:pos_app/features/sales/presentation/screens/sale_detail_screen.dart';
 import 'package:pos_app/features/sales/presentation/screens/sales_history_screen.dart';
@@ -108,6 +112,20 @@ GoRouter appRouter(Ref ref) {
         builder: (_, state) => ProductFormScreen(product: state.extra as Product?),
       ),
       GoRoute(path: RouteNames.inventoryMovements, builder: (_, _) => const MovementsScreen()),
+      GoRoute(
+        path: RouteNames.purchaseInvoices,
+        builder: (_, _) => const PurchaseInvoicesScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.purchaseInvoiceForm,
+        builder: (_, _) => const PurchaseInvoiceFormScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.purchaseInvoiceDetail,
+        redirect: (_, state) => state.extra is PurchaseInvoice ? null : RouteNames.purchaseInvoices,
+        builder: (_, state) =>
+            PurchaseInvoiceDetailScreen(invoice: state.extra! as PurchaseInvoice),
+      ),
       GoRoute(path: RouteNames.salesHistory, builder: (_, _) => const SalesHistoryScreen()),
       GoRoute(
         path: RouteNames.saleDetail,

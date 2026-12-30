@@ -29,6 +29,15 @@ class Sale(TimeStampedModel):
     bcv_rate_at_invoice = models.DecimalField(max_digits=14, decimal_places=4)
     total_usd = models.DecimalField(max_digits=14, decimal_places=2)
     total_ves = models.DecimalField(max_digits=14, decimal_places=2)
+    # Anulación lógica: preserva el historial contable y el Kardex.
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="cancelled_sales",
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["-created_at", "-id"]

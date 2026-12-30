@@ -12,8 +12,9 @@ _BranchDto _$BranchDtoFromJson(Map<String, dynamic> json) => _BranchDto(
   active: json['active'] as bool,
 );
 
-Map<String, dynamic> _$BranchDtoToJson(_BranchDto instance) => <String, dynamic>{
-  'code': instance.code,
-  'name': instance.name,
-  'active': instance.active,
-};
+Map<String, dynamic> _$BranchDtoToJson(_BranchDto instance) =>
+    <String, dynamic>{
+      'code': instance.code,
+      'name': instance.name,
+      'active': instance.active,
+    };

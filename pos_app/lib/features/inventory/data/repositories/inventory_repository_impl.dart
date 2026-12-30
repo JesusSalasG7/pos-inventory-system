@@ -137,6 +137,20 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
+  Future<InventorySettings> fetchInventorySettings() {
+    return Failure.guard(() async => (await _remote.fetchInventorySettings()).toEntity());
+  }
+
+  @override
+  Future<InventorySettings> updateInventorySettings({required MinimumStockMode minimumStockMode}) {
+    return Failure.guard(
+      () async => (await _remote.updateInventorySettings(
+        minimumStockMode: minimumStockMode.apiValue,
+      )).toEntity(),
+    );
+  }
+
+  @override
   Future<BranchStock> setMinimumStock({
     required String branchCode,
     required int productId,

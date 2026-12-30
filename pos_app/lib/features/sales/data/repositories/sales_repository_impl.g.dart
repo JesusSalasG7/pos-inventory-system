@@ -13,7 +13,8 @@ part of 'sales_repository_impl.dart';
 final salesRepositoryProvider = SalesRepositoryProvider._();
 
 final class SalesRepositoryProvider
-    extends $FunctionalProvider<SalesRepository, SalesRepository, SalesRepository>
+    extends
+        $FunctionalProvider<SalesRepository, SalesRepository, SalesRepository>
     with $Provider<SalesRepository> {
   SalesRepositoryProvider._()
     : super(

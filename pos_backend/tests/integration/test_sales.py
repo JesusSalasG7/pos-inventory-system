@@ -10,11 +10,12 @@ from rest_framework.test import APIClient
 from apps.auth.models import User
 from apps.cash_sessions.models import CashSession
 from apps.cash_sessions.services import cash_count_service, cash_session_service
+from apps.exchange_rate.services import bcv_rate_service, pricing_settings_service
 from apps.inventory.models import BranchInventory, InventoryMovement
 from apps.sales.domain.dtos import CreateSaleInput, PaymentInput, SaleItemInput
 from apps.sales.models import Sale, SaleDetail, SalePayment
 from apps.sales.services import sale_service
-from core.enums import Currency, MovementType, PaymentMethod
+from core.enums import Currency, MovementType, PaymentMethod, RateMode, RateSource
 from core.exceptions import (
     BranchAccessDeniedError,
     DomainError,
@@ -455,19 +456,45 @@ def test_list_and_summary_are_scoped(supervisor: User, manager: User) -> None:
         "sales_count": 1,
         "total_usd": Decimal("10.00"),
         "total_ves": Decimal("1500.00"),
+        "total_bcv_usd": None,
     }
     assert sale_service.get_sales_summary(manager)["total_usd"] == Decimal("14.00")
     assert sale_service.get_sales_summary(manager, date_from=tomorrow) == {
         "sales_count": 0,
         "total_usd": Decimal("0.00"),
         "total_ves": Decimal("0.00"),
+        "total_bcv_usd": Decimal("0.00"),
     }
+
+
+def test_sales_summary_total_bcv_usd_uses_bcv_rate_for_ves_payments(
+    supervisor: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ExchangeRateFactory(usd_to_ves_rate=Decimal("150.0000"), source=RateSource.BCV)
+    ExchangeRateFactory(usd_to_ves_rate=Decimal("300.0000"), source=RateSource.MANUAL)
+    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
+    monkeypatch.setattr(bcv_rate_service, "get_bcv_rate", lambda: None)
+
+    session = CashSessionFactory(user=supervisor)
+    inventory = stocked("10.00")
+    # Venta de $10 de catálogo a tasa manual 300: paga $4 USD + 1800 Bs ($12 BCV).
+    sale_service.create_sale(
+        sale_input([item(inventory, "1")], [cash_usd("4.00"), mobile("1800.00")]),
+        supervisor,
+    )
+    assert session.sales.count() == 1
+
+    summary = sale_service.get_sales_summary(supervisor)
+    assert summary["total_usd"] == Decimal("10.00")
+    assert summary["total_ves"] == Decimal("3000.00")
+    assert summary["total_bcv_usd"] == Decimal("16.00")  # $4.00 + 1800 / 150
 
 
 # --- API --------------------------------------------------------------------
 
 
 def test_sale_through_api(api_client: APIClient, supervisor: User, session: CashSession) -> None:
+    ExchangeRateFactory(usd_to_ves_rate=Decimal("150.0000"), source=RateSource.BCV)
     inventory = stocked("3.50")
     api_client.force_authenticate(supervisor)
     payload = {
@@ -499,7 +526,12 @@ def test_sale_through_api(api_client: APIClient, supervisor: User, session: Cash
     assert detail.data["id"] == created.data["id"]
     assert api_client.get(SALES_URL).data["count"] == 1
     summary = api_client.get(f"{SALES_URL}reports/summary/")
-    assert summary.data == {"sales_count": 1, "total_usd": "7.00", "total_ves": "1050.00"}
+    assert summary.data == {
+        "sales_count": 1,
+        "total_usd": "7.00",
+        "total_ves": "1050.00",
+        "total_bcv_usd": "7.00",
+    }
     kardex = api_client.get("/api/v1/inventory/movements/", {"movement_type": "SALE"})
     assert kardex.data["results"][0]["sale"] == created.data["id"]
 

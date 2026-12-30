@@ -7,7 +7,8 @@ from rest_framework.test import APIClient
 from apps.auth.models import User
 from apps.cash_sessions.models import CashSession
 from apps.cash_sessions.services import cash_count_service, cash_session_service
-from core.enums import Currency, PaymentMethod, Role
+from apps.exchange_rate.services import bcv_rate_service, pricing_settings_service
+from core.enums import Currency, PaymentMethod, RateMode, RateSource, Role
 from core.exceptions import BranchAccessDeniedError, DomainError, NoOpenSessionError
 from tests.factories import (
     LAS_AMERICAS,
@@ -257,6 +258,7 @@ def make_busy_session(user: User) -> CashSession:
 
 
 def test_summary(supervisor: User) -> None:
+    ExchangeRateFactory(usd_to_ves_rate=Decimal("150.0000"), source=RateSource.BCV)
     summary = cash_count_service.build_summary(make_busy_session(supervisor))
 
     assert summary.opening_float == Decimal("20.00")
@@ -264,10 +266,41 @@ def test_summary(supervisor: User) -> None:
     assert summary.cash_sales_ves == Decimal("3000.00")
     assert summary.electronic_sales_usd == Decimal("0.00")
     assert summary.electronic_sales_ves == Decimal("6000.00")
+    assert summary.electronic_sales_bcv_usd == Decimal("40.00")
+    assert summary.credit_electronic_bcv_usd == Decimal("0.00")
     assert summary.expenses_usd == Decimal("2.50")
     assert summary.expenses_ves == Decimal("600.00")
     assert summary.expected_cash_usd == Decimal("60.00")  # 20 + 42.50 − 2.50
     assert summary.expected_cash_ves == Decimal("2400.00")  # 3000 − 600
+
+
+def test_summary_electronic_bcv_usd_ignores_manual_rate(
+    api_client: APIClient, supervisor: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ExchangeRateFactory(usd_to_ves_rate=Decimal("150.0000"), source=RateSource.BCV)
+    ExchangeRateFactory(usd_to_ves_rate=Decimal("300.0000"), source=RateSource.MANUAL)
+    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
+    monkeypatch.setattr(bcv_rate_service, "get_bcv_rate", lambda: None)
+    session = make_busy_session(supervisor)
+
+    api_client.force_authenticate(supervisor)
+    response = api_client.get(f"{SESSIONS_URL}{session.pk}/summary/")
+
+    assert response.status_code == 200
+    assert response.data["electronic_sales_ves"] == "6000.00"
+    assert response.data["electronic_sales_bcv_usd"] == "40.00"
+    assert response.data["credit_electronic_bcv_usd"] == "0.00"
+
+
+def test_summary_electronic_bcv_usd_is_none_without_bcv_rate(
+    supervisor: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(bcv_rate_service, "get_bcv_rate", lambda: None)
+    summary = cash_count_service.build_summary(make_busy_session(supervisor))
+
+    assert summary.electronic_sales_ves == Decimal("6000.00")
+    assert summary.electronic_sales_bcv_usd is None
+    assert summary.credit_electronic_bcv_usd == Decimal("0.00")
 
 
 def test_summary_of_empty_session(supervisor: User) -> None:

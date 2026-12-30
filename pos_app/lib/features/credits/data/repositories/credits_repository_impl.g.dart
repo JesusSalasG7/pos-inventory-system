@@ -13,7 +13,12 @@ part of 'credits_repository_impl.dart';
 final creditsRepositoryProvider = CreditsRepositoryProvider._();
 
 final class CreditsRepositoryProvider
-    extends $FunctionalProvider<CreditsRepository, CreditsRepository, CreditsRepository>
+    extends
+        $FunctionalProvider<
+          CreditsRepository,
+          CreditsRepository,
+          CreditsRepository
+        >
     with $Provider<CreditsRepository> {
   CreditsRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class CreditsRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<CreditsRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<CreditsRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   CreditsRepository create(Ref ref) {

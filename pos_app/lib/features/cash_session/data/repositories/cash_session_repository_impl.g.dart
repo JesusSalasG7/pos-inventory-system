@@ -13,7 +13,12 @@ part of 'cash_session_repository_impl.dart';
 final cashSessionRepositoryProvider = CashSessionRepositoryProvider._();
 
 final class CashSessionRepositoryProvider
-    extends $FunctionalProvider<CashSessionRepository, CashSessionRepository, CashSessionRepository>
+    extends
+        $FunctionalProvider<
+          CashSessionRepository,
+          CashSessionRepository,
+          CashSessionRepository
+        >
     with $Provider<CashSessionRepository> {
   CashSessionRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class CashSessionRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<CashSessionRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<CashSessionRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   CashSessionRepository create(Ref ref) {
@@ -48,4 +54,5 @@ final class CashSessionRepositoryProvider
   }
 }
 
-String _$cashSessionRepositoryHash() => r'2f0db5071f260e879c2b938e5069b5ed5b3fc141';
+String _$cashSessionRepositoryHash() =>
+    r'2f0db5071f260e879c2b938e5069b5ed5b3fc141';

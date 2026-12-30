@@ -22,6 +22,7 @@ class BranchHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.isSessionOpen,
     this.canChangeBranch = false,
     this.isRateLoading = false,
+    this.isRateStale = false,
     this.rateLabel = Strings.rateOfTheDay,
     this.onBranchTap,
     this.onSessionTap,
@@ -40,6 +41,9 @@ class BranchHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// `true` mientras se consulta la tasa: evita mostrar "Sin tasa" antes de saberlo.
   final bool isRateLoading;
+
+  /// `true` cuando la tasa viene del caché local porque falló la red.
+  final bool isRateStale;
 
   /// `null` mientras no se conoce el estado de la caja.
   final bool? isSessionOpen;
@@ -158,29 +162,38 @@ class BranchHeader extends StatelessWidget implements PreferredSizeWidget {
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,
                       ),
-                      decoration: const BoxDecoration(
-                        color: Color(0x33FFFFFF),
+                      decoration: BoxDecoration(
+                        color: isRateStale ? AppColors.warningSoft : const Color(0x33FFFFFF),
                         borderRadius: AppRadius.pillAll,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.currency_exchange_rounded,
+                          Icon(
+                            isRateStale
+                                ? Icons.warning_amber_rounded
+                                : Icons.currency_exchange_rounded,
                             size: 16,
-                            color: AppColors.onPrimary,
+                            color: isRateStale ? AppColors.warning : AppColors.onPrimary,
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
-                            '$rateLabel  ',
-                            style: AppTypography.bodySmall.copyWith(color: AppColors.onPrimary),
+                            isRateStale
+                                ? '$rateLabel · ${Strings.rateStaleShort}  '
+                                : '$rateLabel  ',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: isRateStale ? AppColors.warning : AppColors.onPrimary,
+                            ),
                           ),
                           Flexible(
                             child: Text(
                               rateText,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.amount(15, color: AppColors.onPrimary),
+                              style: AppTypography.amount(
+                                15,
+                                color: isRateStale ? AppColors.warning : AppColors.onPrimary,
+                              ),
                             ),
                           ),
                         ],

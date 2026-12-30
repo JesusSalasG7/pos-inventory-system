@@ -25,4 +25,10 @@ abstract interface class SalesRepository {
   /// Lanza `Failure` con el `code` del backend: `no_open_session`,
   /// `insufficient_stock`, `payment_mismatch`, `inactive_product`…
   Future<Sale> createSale(NewSale sale);
+
+  /// Anula una venta del día actual y repone sus productos en el inventario.
+  ///
+  /// Lanza `Failure` con `sale_not_from_today`, `session_already_closed`,
+  /// `sale_credit_has_payments`, `sale_already_cancelled` o `not_session_owner`.
+  Future<void> deleteSale(int saleId);
 }

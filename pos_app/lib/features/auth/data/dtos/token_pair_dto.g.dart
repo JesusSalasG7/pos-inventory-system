@@ -7,9 +7,10 @@ part of 'token_pair_dto.dart';
 // **************************************************************************
 
 _TokenPairDto _$TokenPairDtoFromJson(Map<String, dynamic> json) =>
-    _TokenPairDto(access: json['access'] as String, refresh: json['refresh'] as String);
+    _TokenPairDto(
+      access: json['access'] as String,
+      refresh: json['refresh'] as String,
+    );
 
-Map<String, dynamic> _$TokenPairDtoToJson(_TokenPairDto instance) => <String, dynamic>{
-  'access': instance.access,
-  'refresh': instance.refresh,
-};
+Map<String, dynamic> _$TokenPairDtoToJson(_TokenPairDto instance) =>
+    <String, dynamic>{'access': instance.access, 'refresh': instance.refresh};

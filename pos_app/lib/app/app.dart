@@ -20,19 +20,23 @@ class PosApp extends ConsumerStatefulWidget {
 }
 
 class _PosAppState extends ConsumerState<PosApp> with WidgetsBindingObserver {
-  /// Cada cuánto se vuelve a consultar la tasa mientras la app está abierta.
-  /// El servidor la cambia solo cuando el BCV publica una nueva.
+  /// Cada cuánto se revisa si la tasa activa ya venció su TTL mientras la app está abierta.
   static const Duration _rateRefreshInterval = Duration(minutes: 10);
 
+  /// Evita volver a consultar las deudas cada vez que se cambia rápido de app.
+  static const Duration _creditsRefreshInterval = Duration(minutes: 5);
+
   Timer? _rateTimer;
+  DateTime? _lastCreditsRefresh;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lastCreditsRefresh = DateTime.now();
     _rateTimer = Timer.periodic(
       _rateRefreshInterval,
-      (_) => ref.invalidate(activeExchangeRateProvider),
+      (_) => unawaited(ref.read(activeExchangeRateProvider.notifier).refreshIfStale()),
     );
   }
 
@@ -45,12 +49,14 @@ class _PosAppState extends ConsumerState<PosApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // La tasa y las deudas pueden haber cambiado mientras la app estaba en
-    // segundo plano; al recargar las deudas se reprograman sus avisos.
+    // Respeta el TTL antes de consultar: evita refetches al cambiar rápido de app.
     if (state == AppLifecycleState.resumed) {
-      ref
-        ..invalidate(activeExchangeRateProvider)
-        ..invalidate(pendingCreditsProvider);
+      unawaited(ref.read(activeExchangeRateProvider.notifier).refreshIfStale());
+      final last = _lastCreditsRefresh;
+      if (last == null || DateTime.now().difference(last) >= _creditsRefreshInterval) {
+        _lastCreditsRefresh = DateTime.now();
+        ref.invalidate(pendingCreditsProvider);
+      }
     }
   }
 
@@ -69,8 +75,10 @@ class _PosAppState extends ConsumerState<PosApp> with WidgetsBindingObserver {
         return MediaQuery(
           // Se respeta el tamaño de letra del sistema, pero acotado: los montos
           // y las tarjetas del POS no deben desbordarse en el mostrador.
+          // Se usa TextScaler.linear porque _ClampedTextScaler falla al volver
+          // a acotarse en _DatePickerHeader (Flutter 3.41).
           data: media.copyWith(
-            textScaler: media.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.15),
+            textScaler: TextScaler.linear(media.textScaler.scale(1).clamp(1.0, 1.15)),
           ),
           child: _OrientationLock(child: child ?? const SizedBox.shrink()),
         );

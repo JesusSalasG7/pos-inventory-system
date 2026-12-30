@@ -59,6 +59,7 @@ class ConnectedBranchHeader extends ConsumerWidget implements PreferredSizeWidge
           ? Strings.rateOfTheDay
           : Strings.rateTag(active.source, DateFormatter.calendarDayMonth(active.day)),
       isRateLoading: rate.isLoading && !rate.hasValue,
+      isRateStale: active?.isStale ?? false,
       isSessionOpen: isSessionOpen,
       onSessionTap: () => context.go(RouteNames.cash),
       // Solo un MANAGER con acceso a todas y más de una sede puede cambiarla.

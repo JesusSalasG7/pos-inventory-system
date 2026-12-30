@@ -153,6 +153,14 @@ class ProductSalesActivity:
 
 
 @dataclass(frozen=True)
+class ProductSalesWindows:
+    """Unidades vendidas de un producto en la última semana y en el último mes."""
+
+    week_units: Decimal
+    month_units: Decimal
+
+
+@dataclass(frozen=True)
 class CreditSplitAggregate:
     """Lo vendido en un período y la parte que se dejó a crédito.
 

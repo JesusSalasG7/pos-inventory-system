@@ -22,7 +22,8 @@ final activeBranchProvider = ActiveBranchProvider._();
 /// Los repositorios envían siempre su `code` en `branch`, de modo que un MANAGER
 /// con acceso a todas vea solo la sede elegida. Al cambiarla, los providers de
 /// inventario, caja, ventas y reportes que la observan se recalculan solos.
-final class ActiveBranchProvider extends $NotifierProvider<ActiveBranch, Branch?> {
+final class ActiveBranchProvider
+    extends $NotifierProvider<ActiveBranch, Branch?> {
   /// Sucursal sobre la que opera la app; `null` hasta que se resuelve tras el login.
   ///
   /// Los repositorios envían siempre su `code` en `branch`, de modo que un MANAGER
@@ -48,7 +49,10 @@ final class ActiveBranchProvider extends $NotifierProvider<ActiveBranch, Branch?
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(Branch? value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<Branch?>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Branch?>(value),
+    );
   }
 }
 
@@ -68,7 +72,12 @@ abstract class _$ActiveBranch extends $Notifier<Branch?> {
     final ref = this.ref as $Ref<Branch?, Branch?>;
     final element =
         ref.element
-            as $ClassProviderElement<AnyNotifier<Branch?, Branch?>, Branch?, Object?, Object?>;
+            as $ClassProviderElement<
+              AnyNotifier<Branch?, Branch?>,
+              Branch?,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }

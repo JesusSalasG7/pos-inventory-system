@@ -85,6 +85,16 @@ class SaleDetailView(APIView):
     def get(self, request: Request, id: int) -> Response:
         return Response(SaleSerializer(sale_service.get_sale(id, request.user)).data)
 
+    @extend_schema(
+        operation_id="sales_delete",
+        responses={204: None},
+        tags=["sales"],
+    )
+    def delete(self, request: Request, id: int) -> Response:
+        """Elimina (anula) una venta del día actual y repone el stock vendido."""
+        sale_service.cancel_sale(id, request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class SalesSummaryReportView(APIView):
     permission_classes = [IsSupervisorOrManager, HasBranchAccess]

@@ -74,17 +74,26 @@ TEMPLATES = [
 
 # Las transacciones se controlan de forma explícita en la capa de services
 # con transaction.atomic(); nunca se envuelve la petición completa.
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB"),
-        "USER": env("POSTGRES_USER"),
-        "PASSWORD": env("POSTGRES_PASSWORD"),
-        "HOST": env("POSTGRES_HOST"),
-        "PORT": env("POSTGRES_PORT"),
-        "ATOMIC_REQUESTS": False,
+# En la nube (Neon/Supabase + Render) se define DATABASE_URL; en local, POSTGRES_*.
+if env("DATABASE_URL", default=""):
+    DATABASES = {
+        "default": {
+            **env.db("DATABASE_URL"),
+            "ATOMIC_REQUESTS": False,
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("POSTGRES_DB"),
+            "USER": env("POSTGRES_USER"),
+            "PASSWORD": env("POSTGRES_PASSWORD"),
+            "HOST": env("POSTGRES_HOST"),
+            "PORT": env("POSTGRES_PORT"),
+            "ATOMIC_REQUESTS": False,
+        }
+    }
 
 # Debe estar definido antes de la primera migración.
 AUTH_USER_MODEL = "accounts.User"

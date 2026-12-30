@@ -18,7 +18,12 @@ final daySalesSummaryProvider = DaySalesSummaryFamily._();
 /// `day` es una fecha de calendario (sin hora).
 
 final class DaySalesSummaryProvider
-    extends $FunctionalProvider<AsyncValue<SalesSummary>, SalesSummary, FutureOr<SalesSummary>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<SalesSummary>,
+          SalesSummary,
+          FutureOr<SalesSummary>
+        >
     with $FutureModifier<SalesSummary>, $FutureProvider<SalesSummary> {
   /// Número de ventas y totales de la tienda activa en un día de Caracas.
   /// `day` es una fecha de calendario (sin hora).
@@ -45,8 +50,9 @@ final class DaySalesSummaryProvider
 
   @$internal
   @override
-  $FutureProviderElement<SalesSummary> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<SalesSummary> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<SalesSummary> create(Ref ref) {
@@ -99,17 +105,20 @@ final salesHistoryProvider = SalesHistoryFamily._();
 
 /// Ventas de la tienda activa en un día de Caracas, de la más reciente a la
 /// más antigua, cargadas página a página.
-final class SalesHistoryProvider extends $AsyncNotifierProvider<SalesHistory, PagedList<Sale>> {
+final class SalesHistoryProvider
+    extends $AsyncNotifierProvider<SalesHistory, PagedList<Sale>> {
   /// Ventas de la tienda activa en un día de Caracas, de la más reciente a la
   /// más antigua, cargadas página a página.
-  SalesHistoryProvider._({required SalesHistoryFamily super.from, required DateTime super.argument})
-    : super(
-        retry: null,
-        name: r'salesHistoryProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  SalesHistoryProvider._({
+    required SalesHistoryFamily super.from,
+    required DateTime super.argument,
+  }) : super(
+         retry: null,
+         name: r'salesHistoryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$salesHistoryHash();
@@ -162,7 +171,8 @@ final class SalesHistoryFamily extends $Family
   /// Ventas de la tienda activa en un día de Caracas, de la más reciente a la
   /// más antigua, cargadas página a página.
 
-  SalesHistoryProvider call(DateTime day) => SalesHistoryProvider._(argument: day, from: this);
+  SalesHistoryProvider call(DateTime day) =>
+      SalesHistoryProvider._(argument: day, from: this);
 
   @override
   String toString() => r'salesHistoryProvider';

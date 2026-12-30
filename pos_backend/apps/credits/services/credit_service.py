@@ -5,7 +5,7 @@ USD con la tasa del BCV del día del abono (`bcv_rate_service.get_cost_rate`),
 no con la tasa de la venta ni con una tasa manual.
 """
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from django.conf import settings
@@ -38,6 +38,25 @@ class CreditStatus:
     ALL = "ALL"
 
     choices = ((PENDING, "Pendientes"), (OVERDUE, "Vencidas"), (PAID, "Saldadas"), (ALL, "Todas"))
+
+
+def cancel_for_sale(sale_id: int, *, cancelled_at: datetime) -> None:
+    """Anula la deuda de una venta eliminada, si no tiene abonos registrados.
+
+    La llama `sale_service.cancel_sale` dentro de su transacción. Si la deuda
+    ya recibió algún abono, lanza `sale_credit_has_payments` (409).
+    """
+    credit = credit_repository.lock_by_sale(sale_id)
+    if credit is None or credit.cancelled_at is not None:
+        return
+    if credit.balance_usd < credit.amount_usd or credit_repository.has_allocations(credit.pk):
+        raise DomainError(
+            "No se puede eliminar una venta a crédito que ya tiene abonos registrados.",
+            code="sale_credit_has_payments",
+            status_code=409,
+            meta={"sale_id": sale_id, "credit_id": credit.pk},
+        )
+    credit_repository.mark_cancelled(credit, cancelled_at=cancelled_at)
 
 
 def open_credit(

@@ -7,6 +7,8 @@ import 'package:pos_app/features/credits/data/debt_notifier.dart';
 import 'package:pos_app/features/credits/presentation/providers/credit_reminders_provider.dart';
 import 'package:pos_app/features/exchange_rate/presentation/providers/rate_change_notice_provider.dart';
 import 'package:pos_app/features/exchange_rate/presentation/widgets/rate_change_dialog.dart';
+import 'package:pos_app/features/statistics/data/weekly_summary_notifier.dart';
+import 'package:pos_app/features/statistics/presentation/providers/weekly_summary_provider.dart';
 
 /// Armazón de la navegación principal: cinco pestañas en la barra inferior.
 /// Cada pestaña conserva su estado al cambiar a otra.
@@ -26,6 +28,7 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell> {
   bool _noticeVisible = false;
   late final DebtNotifier _debtNotifier;
+  late final WeeklySummaryNotifier _weeklySummaryNotifier;
 
   @override
   void initState() {
@@ -39,11 +42,17 @@ class _MainShellState extends ConsumerState<MainShell> {
       ..onOpen = () {
         if (mounted) context.push(RouteNames.customers, extra: true);
       };
+    // Tocar el resumen semanal abre Estadísticas.
+    _weeklySummaryNotifier = ref.read(weeklySummaryNotificationsProvider)
+      ..onOpen = () {
+        if (mounted) context.push(RouteNames.statistics);
+      };
   }
 
   @override
   void dispose() {
     _debtNotifier.onOpen = null;
+    _weeklySummaryNotifier.onOpen = null;
     super.dispose();
   }
 
@@ -63,7 +72,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     ref
       ..listen(rateChangeNoticeControllerProvider, (_, notice) => _showNotice(notice))
       // Reprograma los avisos de deudas cada vez que cambian.
-      ..watch(creditRemindersProvider);
+      ..watch(creditRemindersProvider)
+      // Reprograma el resumen semanal de los lunes a las 9:00 a. m. para gerentes.
+      ..watch(weeklySummaryReminderProvider);
     final navigationShell = widget.navigationShell;
 
     return Scaffold(

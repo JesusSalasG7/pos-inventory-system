@@ -20,7 +20,11 @@ part 'inventory_providers.g.dart';
 @riverpod
 class Categories extends _$Categories {
   @override
-  Future<List<ProductCategory>> build() => ref.watch(inventoryRepositoryProvider).fetchCategories();
+  Future<List<ProductCategory>> build() async {
+    final categories = await ref.watch(inventoryRepositoryProvider).fetchCategories();
+    ref.keepAlive();
+    return categories;
+  }
 
   /// Los productos llevan el nombre de su categoría: hay que volver a pedirlos.
   void _refreshDependents() {
@@ -62,8 +66,11 @@ class Categories extends _$Categories {
 @riverpod
 class Subcategories extends _$Subcategories {
   @override
-  Future<List<ProductSubcategory>> build() =>
-      ref.watch(inventoryRepositoryProvider).fetchSubcategories();
+  Future<List<ProductSubcategory>> build() async {
+    final subcategories = await ref.watch(inventoryRepositoryProvider).fetchSubcategories();
+    ref.keepAlive();
+    return subcategories;
+  }
 
   /// Los productos llevan el nombre de su subcategoría: hay que volver a pedirlos.
   void _refreshDependents() {
@@ -117,12 +124,16 @@ class InventoryCatalog extends _$InventoryCatalog {
     ).wait;
 
     final stockByProduct = {for (final row in stock) row.productId: row};
+    ref.keepAlive();
     return [
       for (final product in products)
         StockedProduct(
           product: product,
           currentStock: stockByProduct[product.id]?.currentStock ?? Decimal.zero,
           minimumStock: stockByProduct[product.id]?.minimumStock ?? Decimal.zero,
+          manualMinimumStock: stockByProduct[product.id]?.manualMinimumStock,
+          minimumStockSource:
+              stockByProduct[product.id]?.minimumStockSource ?? MinimumStockSource.manual,
         ),
     ];
   }

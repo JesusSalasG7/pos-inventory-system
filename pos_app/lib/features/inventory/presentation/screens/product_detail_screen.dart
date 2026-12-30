@@ -30,6 +30,7 @@ import 'package:pos_app/features/auth/presentation/screens/auth_scaffold.dart';
 import 'package:pos_app/features/inventory/domain/entities/inventory_movement.dart';
 import 'package:pos_app/features/inventory/domain/entities/product.dart';
 import 'package:pos_app/features/inventory/presentation/providers/inventory_providers.dart';
+import 'package:pos_app/features/inventory/presentation/providers/inventory_settings_provider.dart';
 import 'package:pos_app/features/inventory/presentation/screens/inventory_screen.dart';
 import 'package:pos_app/features/inventory/presentation/widgets/movement_sheet.dart';
 import 'package:pos_app/features/inventory/presentation/widgets/movement_tile.dart';
@@ -155,6 +156,10 @@ class _ProductDetail extends ConsumerWidget {
     final product = item.product;
     final branch = ref.watch(activeBranchProvider);
     final user = ref.watch(currentUserProvider);
+    final isDynamic =
+        (ref.watch(inventorySettingsControllerProvider).value?.minimumStockMode ??
+            MinimumStockMode.manual) ==
+        MinimumStockMode.dynamicMode;
     final branchCount = ref.watch(
       sessionControllerProvider.select((session) => session.branches.length),
     );
@@ -240,14 +245,21 @@ class _ProductDetail extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      Strings.minimumStockOf(_amount(item.minimumStock)),
+                      isDynamic
+                          ? Strings.minimumStockWithSource(
+                              _amount(item.minimumStock),
+                              Strings.minimumStockSourceDynamicLabel(item.minimumStockSource),
+                            )
+                          : Strings.minimumStockOf(_amount(item.minimumStock)),
                       style: AppTypography.bodySmall,
                     ),
                   ),
                   if (isManager)
                     TextButton(
                       onPressed: () => _changeMinimum(context),
-                      child: const Text(Strings.changeMinimum),
+                      child: Text(
+                        isDynamic ? Strings.editFallbackMinimum : Strings.changeMinimum,
+                      ),
                     ),
                 ],
               ),
@@ -400,7 +412,7 @@ class _MinimumStockDialog extends ConsumerStatefulWidget {
 }
 
 class _MinimumStockDialogState extends ConsumerState<_MinimumStockDialog> {
-  late Decimal? _value = widget.item.minimumStock;
+  late Decimal? _value = widget.item.manualMinimumStock;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -433,18 +445,36 @@ class _MinimumStockDialogState extends ConsumerState<_MinimumStockDialog> {
   Widget build(BuildContext context) {
     final unit = widget.item.product.unit;
     final errorMessage = _errorMessage;
+    final isDynamic =
+        (ref.watch(inventorySettingsControllerProvider).value?.minimumStockMode ??
+            MinimumStockMode.manual) ==
+        MinimumStockMode.dynamicMode;
+    final effectiveAmount = Strings.stockOf(
+      MoneyFormatter.quantity(widget.item.minimumStock),
+      Strings.unitShort(unit),
+    );
     return AlertDialog(
-      title: const Text(Strings.minimumStock),
+      title: Text(isDynamic ? Strings.minimumStockFallbackLabel : Strings.minimumStock),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.item.product.name, style: AppTypography.subtitle),
+            if (isDynamic && widget.item.minimumStockSource != MinimumStockSource.manual) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                Strings.currentDynamicMinimum(
+                  effectiveAmount,
+                  Strings.minimumStockSourceDynamicLabel(widget.item.minimumStockSource),
+                ),
+                style: AppTypography.bodySmall,
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             DecimalInputField(
-              initialValue: widget.item.minimumStock,
-              label: Strings.minimumStock,
+              initialValue: widget.item.manualMinimumStock,
+              label: isDynamic ? Strings.minimumStockFallbackLabel : Strings.minimumStock,
               suffixText: Strings.unitShort(unit),
               maxDecimals: unit.allowsDecimals ? quantityScale : 0,
               autofocus: true,
@@ -456,7 +486,10 @@ class _MinimumStockDialogState extends ConsumerState<_MinimumStockDialog> {
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(Strings.minimumStockHint, style: AppTypography.bodySmall),
+            Text(
+              isDynamic ? Strings.minimumStockFallbackHint : Strings.minimumStockHint,
+              style: AppTypography.bodySmall,
+            ),
             if (errorMessage != null) ...[
               const SizedBox(height: AppSpacing.sm),
               FormErrorBanner(errorMessage),

@@ -13,7 +13,12 @@ part of 'statistics_repository_impl.dart';
 final statisticsRepositoryProvider = StatisticsRepositoryProvider._();
 
 final class StatisticsRepositoryProvider
-    extends $FunctionalProvider<StatisticsRepository, StatisticsRepository, StatisticsRepository>
+    extends
+        $FunctionalProvider<
+          StatisticsRepository,
+          StatisticsRepository,
+          StatisticsRepository
+        >
     with $Provider<StatisticsRepository> {
   StatisticsRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class StatisticsRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<StatisticsRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<StatisticsRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   StatisticsRepository create(Ref ref) {
@@ -48,4 +54,5 @@ final class StatisticsRepositoryProvider
   }
 }
 
-String _$statisticsRepositoryHash() => r'01ab78b34c0ba5364c091fb3e9a4dab71c4613a6';
+String _$statisticsRepositoryHash() =>
+    r'01ab78b34c0ba5364c091fb3e9a4dab71c4613a6';

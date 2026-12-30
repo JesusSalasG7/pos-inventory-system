@@ -137,4 +137,30 @@ void main() {
 
     expect(harness.refreshAdapter.countFor('auth/refresh/'), 1);
   });
+
+  test('un fallo de red al refrescar no borra los tokens ni cierra la sesión', () async {
+    final options = BaseOptions(baseUrl: 'http://test/api/v1/');
+    final storage = InMemoryTokenStorage(access: 'expired', refresh: 'refresh');
+    var expiredCalls = 0;
+    final refreshDio = Dio(options)
+      ..httpClientAdapter = FakeHttpAdapter(
+        (request) =>
+            throw DioException(requestOptions: request, type: DioExceptionType.connectionError),
+      );
+    final dio = Dio(options)..httpClientAdapter = FakeHttpAdapter((_) => unauthorized);
+    dio.interceptors.add(
+      AuthInterceptor(
+        tokenStorage: storage,
+        refreshDio: refreshDio,
+        retryDio: dio,
+        onSessionExpired: () => expiredCalls++,
+      ),
+    );
+
+    await expectLater(dio.get<dynamic>('products/'), throwsA(isA<DioException>()));
+
+    expect(storage.access, 'expired');
+    expect(storage.refresh, 'refresh');
+    expect(expiredCalls, 0);
+  });
 }

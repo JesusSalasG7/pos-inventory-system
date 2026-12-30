@@ -50,3 +50,20 @@ class RateMode(models.TextChoices):
 class Currency(models.TextChoices):
     VES = "VES", "Bolívares"
     USD = "USD", "Dólares"
+
+
+class MinimumStockMode(models.TextChoices):
+    """Cómo se determina el stock mínimo que dispara la alerta de reposición."""
+
+    # Usa el valor manual guardado en cada producto de la sucursal.
+    MANUAL = "MANUAL", "Manual"
+    # Usa las ventas de los últimos 7 días o, sin movimiento semanal, el promedio del mes.
+    DYNAMIC = "DYNAMIC", "Dinámico"
+
+
+class MinimumStockSource(models.TextChoices):
+    """Origen del stock mínimo efectivo devuelto para un producto."""
+
+    MANUAL = "MANUAL", "Manual"
+    WEEK = "WEEK", "Últimos 7 días"
+    MONTH = "MONTH", "Promedio semanal del mes"

@@ -919,10 +919,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedBranchInventoryList'
           description: ''
+  /api/v1/inventory-settings/:
+    get:
+      operationId: inventory_settings_retrieve
+      description: Modo vigente para calcular el stock mínimo (manual o dinámico).
+      tags:
+      - inventory-settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventorySettings'
+          description: ''
+    patch:
+      operationId: inventory_settings_partial_update
+      description: Cambia entre stock mínimo manual y dinámico para todo el negocio.
+      tags:
+      - inventory-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInventorySettings'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInventorySettings'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInventorySettings'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventorySettings'
+          description: ''
   /api/v1/inventory/{product_id}/minimum-stock/:
     patch:
       operationId: inventory_set_minimum_stock
-      description: Define el stock mínimo del producto en la sucursal.
+      description: Define el stock mínimo manual (y respaldo dinámico) del producto
+        en la sucursal.
       parameters:
       - in: path
         name: product_id
@@ -1262,6 +1303,88 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Product'
+          description: ''
+  /api/v1/purchase-invoices/:
+    get:
+      operationId: purchase_invoices_list
+      description: Facturas de compra registradas en la sucursal (solo MANAGER).
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - purchase-invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPurchaseInvoiceList'
+          description: ''
+    post:
+      operationId: purchase_invoices_create
+      description: Registra una factura de compra, suma stock al Kardex y actualiza
+        precios.
+      tags:
+      - purchase-invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseInvoiceCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PurchaseInvoiceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PurchaseInvoiceCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseInvoice'
+          description: ''
+  /api/v1/purchase-invoices/{id}/:
+    get:
+      operationId: purchase_invoices_retrieve
+      description: Detalle de una factura de compra con sus líneas y variación de
+        costos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - purchase-invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseInvoice'
           description: ''
   /api/v1/sales/:
     get:
@@ -2015,11 +2138,22 @@ components:
           format: decimal
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
           readOnly: true
+        manual_minimum_stock:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        minimum_stock_source:
+          allOf:
+          - $ref: '#/components/schemas/MinimumStockSourceEnum'
+          readOnly: true
       required:
       - branch
       - current_stock
       - id
+      - manual_minimum_stock
       - minimum_stock
+      - minimum_stock_source
       - product
       - product_name
     CashCountSummary:
@@ -2073,12 +2207,24 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        electronic_sales_bcv_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        credit_electronic_bcv_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
       required:
       - cash_sales_usd
       - cash_sales_ves
       - credit_cash_usd
       - credit_cash_ves
+      - credit_electronic_bcv_usd
       - credit_electronic_ves
+      - electronic_sales_bcv_usd
       - electronic_sales_usd
       - electronic_sales_ves
       - expected_cash_usd
@@ -2769,6 +2915,11 @@ components:
         * `SALE` - Venta
         * `WASTE` - Merma
         * `ADJUSTMENT` - Ajuste
+    InventorySettings:
+      type: object
+      properties:
+        minimum_stock_mode:
+          $ref: '#/components/schemas/MinimumStockModeEnum'
     KpiChanges:
       type: object
       description: 'Variación %; `margin` va en puntos porcentuales. Nulo: sin base
@@ -2976,6 +3127,24 @@ components:
         * `CASH_USD` - Efectivo USD
         * `MOBILE_PAYMENT` - Pago móvil
         * `CREDIT` - Crédito
+    MinimumStockModeEnum:
+      enum:
+      - MANUAL
+      - DYNAMIC
+      type: string
+      description: |-
+        * `MANUAL` - Manual
+        * `DYNAMIC` - Dinámico
+    MinimumStockSourceEnum:
+      enum:
+      - MANUAL
+      - WEEK
+      - MONTH
+      type: string
+      description: |-
+        * `MANUAL` - Manual
+        * `WEEK` - Últimos 7 días
+        * `MONTH` - Promedio semanal del mes
     NoMovementItem:
       type: object
       properties:
@@ -3288,6 +3457,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+    PaginatedPurchaseInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseInvoice'
     PaginatedSaleList:
       type: object
       required:
@@ -3395,6 +3587,11 @@ components:
           description: Plazo propuesto.
         active:
           type: boolean
+    PatchedInventorySettings:
+      type: object
+      properties:
+        minimum_stock_mode:
+          $ref: '#/components/schemas/MinimumStockModeEnum'
     PatchedMinimumStock:
       type: object
       properties:
@@ -3716,6 +3913,208 @@ components:
       - quantity
       - sales_usd
       - sales_ves
+    PurchaseInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        branch:
+          type: string
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date
+          readOnly: true
+        currency:
+          allOf:
+          - $ref: '#/components/schemas/CurrencyEnum'
+          readOnly: true
+        exchange_rate_used:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        total_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total_ves:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseInvoiceItem'
+          readOnly: true
+      required:
+      - branch
+      - created_at
+      - created_by
+      - currency
+      - exchange_rate_used
+      - id
+      - invoice_date
+      - invoice_number
+      - items
+      - notes
+      - supplier_name
+      - total_usd
+      - total_ves
+    PurchaseInvoiceCreate:
+      type: object
+      properties:
+        branch:
+          type: string
+          maxLength: 20
+        supplier_name:
+          type: string
+          maxLength: 150
+        invoice_number:
+          type: string
+          maxLength: 60
+        invoice_date:
+          type: string
+          format: date
+        currency:
+          allOf:
+          - $ref: '#/components/schemas/CurrencyEnum'
+          default: USD
+        notes:
+          type: string
+          maxLength: 255
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseInvoiceItemCreate'
+      required:
+      - items
+    PurchaseInvoiceItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          type: integer
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        unit_of_measure:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        unit_cost_input:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+        previous_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        new_cost_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        cost_diff_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        cost_diff_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+        subtotal_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        cost_updated:
+          type: boolean
+          readOnly: true
+        previous_sale_price_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        new_sale_price_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+      required:
+      - cost_diff_percent
+      - cost_diff_usd
+      - cost_updated
+      - id
+      - new_cost_usd
+      - new_sale_price_usd
+      - previous_cost_usd
+      - previous_sale_price_usd
+      - product
+      - product_name
+      - quantity
+      - subtotal_usd
+      - unit_cost_input
+      - unit_of_measure
+    PurchaseInvoiceItemCreate:
+      type: object
+      properties:
+        product_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+        update_cost:
+          type: boolean
+          default: true
+        new_sale_price_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - product_id
+      - quantity
+      - unit_cost
     QuadrantCount:
       type: object
       properties:
@@ -3954,8 +4353,14 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        total_bcv_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
       required:
       - sales_count
+      - total_bcv_usd
       - total_usd
       - total_ves
     SessionSalesReport:

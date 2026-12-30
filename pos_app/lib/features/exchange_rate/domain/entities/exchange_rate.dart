@@ -13,6 +13,7 @@ class ExchangeRate {
     this.source = RateSource.manual,
     this.effectiveDate,
     this.createdBy,
+    this.isStale = false,
   });
 
   final int id;
@@ -26,9 +27,22 @@ class ExchangeRate {
   final int? createdBy;
   final DateTime createdAt;
 
+  /// `true` cuando proviene del caché local porque no hubo respuesta del servidor.
+  final bool isStale;
+
   /// Día al que corresponde la tasa: el que publica el BCV o, en una manual,
   /// el día en que se registró.
   DateTime get day => effectiveDate ?? DateFormatter.caracasDay(createdAt);
+
+  ExchangeRate copyWith({bool? isStale}) => ExchangeRate(
+    id: id,
+    rate: rate,
+    source: source,
+    effectiveDate: effectiveDate,
+    createdBy: createdBy,
+    createdAt: createdAt,
+    isStale: isStale ?? this.isStale,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -38,19 +52,26 @@ class ExchangeRate {
       other.source == source &&
       other.effectiveDate == effectiveDate &&
       other.createdBy == createdBy &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.isStale == isStale;
 
   @override
-  int get hashCode => Object.hash(id, rate, source, effectiveDate, createdBy, createdAt);
+  int get hashCode => Object.hash(id, rate, source, effectiveDate, createdBy, createdAt, isStale);
 }
 
 /// Tasa oficial del BCV tal como la publica la fuente externa.
 @immutable
 class BcvRate {
-  const BcvRate({required this.rate, required this.updatedAt});
+  const BcvRate({required this.rate, required this.updatedAt, this.isStale = false});
 
   final Decimal rate;
   final DateTime updatedAt;
+
+  /// `true` cuando proviene del caché local porque no hubo respuesta del servidor.
+  final bool isStale;
+
+  BcvRate copyWith({bool? isStale}) =>
+      BcvRate(rate: rate, updatedAt: updatedAt, isStale: isStale ?? this.isStale);
 }
 
 /// Resultado de pedir al backend que sincronice la tasa activa con el BCV.

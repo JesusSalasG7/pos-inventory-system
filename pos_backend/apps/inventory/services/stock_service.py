@@ -5,20 +5,27 @@ filas de `InventoryMovement`. Toda operación de este service actualiza el
 stock y escribe su movimiento dentro de la misma transacción.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from apps.auth.models import User
-from apps.inventory.domain.dtos import ProductStock
+from apps.inventory.domain.dtos import BranchInventorySnapshot, ProductStock
 from apps.inventory.models import BranchInventory, InventoryMovement
 from apps.inventory.repositories import branch_inventory_repository, movement_repository
-from apps.inventory.services import product_service
+from apps.inventory.services import inventory_settings_service, product_service
+from apps.inventory.services.minimum_stock import (
+    MONTH_WINDOW_DAYS,
+    WEEK_WINDOW_DAYS,
+    resolve_minimum_stock,
+)
 from apps.sales.models import Sale
 from core.branch_scope import can_access_branch
-from core.enums import MovementType
+from core.enums import MinimumStockMode, MovementType
 from core.exceptions import (
     BranchAccessDeniedError,
     DomainError,
@@ -34,8 +41,67 @@ def get_branch_inventory(branch: str) -> QuerySet[BranchInventory]:
 
 
 def get_low_stock(branch: str) -> QuerySet[BranchInventory]:
-    """Lista los productos activos cuyo stock está en o por debajo del mínimo."""
-    return branch_inventory_repository.list_low_stock(branch)
+    """Lista los productos activos cuyo stock está en o por debajo del mínimo efectivo."""
+    mode = inventory_settings_service.get_settings().minimum_stock_mode
+    if mode != MinimumStockMode.DYNAMIC:
+        return branch_inventory_repository.list_low_stock(branch)
+
+    active_rows = list(branch_inventory_repository.list_active_by_branch(branch))
+    snapshots = with_effective_minimums(branch, active_rows, mode=mode)
+    low_ids = [item.id for item in snapshots if item.current_stock <= item.minimum_stock]
+    return branch_inventory_repository.list_by_ids(low_ids)
+
+
+def with_effective_minimums(
+    branch: str,
+    inventories: Iterable[BranchInventory],
+    *,
+    mode: str | None = None,
+) -> list[BranchInventorySnapshot]:
+    """Resuelve el stock mínimo efectivo y su origen para un conjunto de filas."""
+    rows = list(inventories)
+    if not rows:
+        return []
+
+    effective_mode = (
+        mode if mode is not None else inventory_settings_service.get_settings().minimum_stock_mode
+    )
+    sales_windows = {}
+    if effective_mode == MinimumStockMode.DYNAMIC:
+        # Import local: sale_service depende de stock_service.
+        from apps.sales.services import sales_stats_service
+
+        now = timezone.now()
+        sales_windows = sales_stats_service.get_sales_windows_by_product(
+            branch=branch,
+            week_since=now - timedelta(days=WEEK_WINDOW_DAYS),
+            month_since=now - timedelta(days=MONTH_WINDOW_DAYS),
+            product_ids=[row.product_id for row in rows],
+        )
+
+    snapshots: list[BranchInventorySnapshot] = []
+    for row in rows:
+        window = sales_windows.get(row.product_id)
+        effective_min, source = resolve_minimum_stock(
+            mode=effective_mode,
+            manual_minimum=row.minimum_stock,
+            unit_of_measure=row.product.unit_of_measure,
+            week_units=window.week_units if window else Decimal("0"),
+            month_units=window.month_units if window else Decimal("0"),
+        )
+        snapshots.append(
+            BranchInventorySnapshot(
+                id=row.pk,
+                product_id=row.product_id,
+                product_name=row.product.name,
+                branch=row.branch_id,
+                current_stock=row.current_stock,
+                minimum_stock=effective_min,
+                manual_minimum_stock=row.minimum_stock,
+                minimum_stock_source=source,
+            )
+        )
+    return snapshots
 
 
 def get_product_stock(
@@ -244,6 +310,52 @@ def discount_for_sale(
                 stock_after=inventory.current_stock,
                 user=user,
                 sale=sale,
+            )
+        )
+    return movement_repository.bulk_create(movements)
+
+
+def restore_for_cancelled_sale(
+    *,
+    sale: Sale,
+    quantities: Mapping[int, Decimal],
+    user: User,
+) -> list[InventoryMovement]:
+    """Repone el stock de una venta anulada y registra su Kardex.
+
+    Debe llamarse dentro de la transacción de `sale_service.cancel_sale`,
+    después de bloquear la caja. Bloquea las filas de inventario ordenadas por
+    `product_id` (mismo orden que en `create_sale`) y registra un movimiento
+    `ADJUSTMENT` por producto enlazado a la venta.
+    """
+    if not quantities:
+        return []
+    product_ids = sorted(quantities)
+    for product_id in product_ids:
+        branch_inventory_repository.get_or_create(sale.branch_id, product_id)
+    locked = {
+        inventory.product_id: inventory
+        for inventory in branch_inventory_repository.lock_for_update(sale.branch_id, product_ids)
+    }
+    movements = []
+    notes = f"Anulación de venta #{sale.pk}"
+    for product_id in product_ids:
+        inventory = locked[product_id]
+        quantity = quantize_quantity(quantities[product_id])
+        stock_before = inventory.current_stock
+        branch_inventory_repository.increase_stock(inventory.pk, quantity)
+        inventory.current_stock = stock_before + quantity
+        movements.append(
+            InventoryMovement(
+                product_id=product_id,
+                branch_id=sale.branch_id,
+                movement_type=MovementType.ADJUSTMENT,
+                quantity=quantity,
+                stock_before=stock_before,
+                stock_after=inventory.current_stock,
+                user=user,
+                sale=sale,
+                notes=notes,
             )
         )
     return movement_repository.bulk_create(movements)

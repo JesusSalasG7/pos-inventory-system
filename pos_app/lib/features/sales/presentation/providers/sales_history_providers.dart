@@ -1,14 +1,39 @@
 import 'package:decimal/decimal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_app/core/formatting/date_formatter.dart';
 import 'package:pos_app/core/network/paged_list.dart';
 import 'package:pos_app/core/network/paginated.dart';
 import 'package:pos_app/core/session/active_branch_provider.dart';
+import 'package:pos_app/features/cash_session/presentation/providers/current_session_provider.dart';
+import 'package:pos_app/features/credits/presentation/providers/credits_providers.dart';
+import 'package:pos_app/features/home/presentation/providers/dashboard_providers.dart';
+import 'package:pos_app/features/inventory/presentation/providers/catalog_providers.dart';
+import 'package:pos_app/features/inventory/presentation/providers/inventory_providers.dart';
 import 'package:pos_app/features/sales/data/repositories/sales_repository_impl.dart';
 import 'package:pos_app/features/sales/domain/entities/sale.dart';
 import 'package:pos_app/features/sales/domain/entities/sales_summary.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'sales_history_providers.g.dart';
+
+/// Acción para eliminar (anular) una venta del día actual y refrescar todo lo
+/// que depende de ella: inventario, Kardex, historial, caja y deudas.
+final deleteSaleActionProvider = Provider<Future<void> Function(Sale)>((ref) {
+  return (Sale sale) async {
+    await ref.read(salesRepositoryProvider).deleteSale(sale.id);
+    ref
+      ..invalidate(sellableCatalogProvider)
+      ..invalidate(inventoryCatalogProvider)
+      ..invalidate(movementHistoryProvider)
+      ..invalidate(todaySalesSummaryProvider)
+      ..invalidate(salesHistoryProvider)
+      ..invalidate(daySalesSummaryProvider)
+      ..invalidate(lowStockCountProvider)
+      ..invalidate(sessionSummaryProvider(sale.cashSessionId))
+      ..invalidate(sessionSalesReportProvider(sale.cashSessionId));
+    if (sale.customerId != null) debtsChanged(ref, customerId: sale.customerId);
+  };
+});
 
 /// Número de ventas y totales de la tienda activa en un día de Caracas.
 /// `day` es una fecha de calendario (sin hora).

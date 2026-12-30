@@ -22,7 +22,8 @@ final cartControllerProvider = CartControllerProvider._();
 /// Vive mientras dure la sesión: no se pierde al pasar del POS al cobro ni al
 /// ir a abrir la caja. Se vacía al cambiar de sucursal, porque el stock y la
 /// caja son de cada sede.
-final class CartControllerProvider extends $NotifierProvider<CartController, Cart> {
+final class CartControllerProvider
+    extends $NotifierProvider<CartController, Cart> {
   /// Carrito de la venta en curso.
   ///
   /// Vive mientras dure la sesión: no se pierde al pasar del POS al cobro ni al
@@ -48,7 +49,10 @@ final class CartControllerProvider extends $NotifierProvider<CartController, Car
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(Cart value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<Cart>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Cart>(value),
+    );
   }
 }
 
@@ -67,7 +71,13 @@ abstract class _$CartController extends $Notifier<Cart> {
   void runBuild() {
     final ref = this.ref as $Ref<Cart, Cart>;
     final element =
-        ref.element as $ClassProviderElement<AnyNotifier<Cart, Cart>, Cart, Object?, Object?>;
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Cart, Cart>,
+              Cart,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }
@@ -103,7 +113,10 @@ final class ReturnToSellProvider extends $NotifierProvider<ReturnToSell, bool> {
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
   }
 }
 
@@ -119,7 +132,13 @@ abstract class _$ReturnToSell extends $Notifier<bool> {
   void runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
-        ref.element as $ClassProviderElement<AnyNotifier<bool, bool>, bool, Object?, Object?>;
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }

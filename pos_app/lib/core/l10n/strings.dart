@@ -91,6 +91,9 @@ abstract final class Strings {
   static const String activeRate = 'Tasa activa';
   static const String bcvRate = 'BCV (referencia)';
   static const String bcvUnavailable = 'No disponible';
+  static const String rateStaleShort = 'Desactualizada';
+  static const String rateStaleNotice =
+      'Última tasa guardada (sin conexión). Puede estar desactualizada.';
   static const String rateNotSetHint =
       'Sin tasa no se puede vender ni cerrar caja. Un gerente debe registrarla.';
 
@@ -152,7 +155,8 @@ abstract final class Strings {
   static const String creditCashPayments = 'Abonos de clientes en efectivo';
   static const String creditElectronicPayments = 'Abonos de clientes por punto y pago móvil';
   static const String electronicSales = 'Punto y pago móvil';
-  static const String electronicNote = 'Informativo: no es efectivo en gaveta.';
+  static const String electronicNote =
+      'Informativo: no es efectivo en gaveta. Equivalente en USD a tasa BCV.';
   static const String expenses = 'Gastos';
   static const String noExpenses = 'Sin gastos registrados en este turno.';
   static const String expenseReason = 'Motivo';
@@ -256,6 +260,15 @@ abstract final class Strings {
   static const String incompletePayments = 'Completa el monto y la referencia de cada pago.';
   static const String stockIssues = 'Ajusta las cantidades marcadas: ya no hay tanto stock.';
   static const String confirmSale = 'Confirmar venta';
+  static const String queueSaleButton = 'Guardar venta en cola';
+  static const String saleQueuedOffline =
+      'Sin conexión: la venta quedó en cola y se enviará al volver la red.';
+  static String pendingSalesQueue(int count) =>
+      count == 1 ? '1 venta pendiente por enviar' : '$count ventas pendientes por enviar';
+  static String saleSyncedOffline(int count) =>
+      count == 1 ? 'Se envió 1 venta pendiente' : 'Se enviaron $count ventas pendientes';
+  static const String saleTimeoutCheckHistory =
+      'Se cortó la conexión esperando respuesta. Revisa en Ventas si quedó registrada antes de reintentar.';
   static const String saleNeedsOpenCash = 'Tu caja no está abierta. Ábrela y vuelve a confirmar.';
   static String productsRemoved(int count) => count == 1
       ? 'Se quitó un producto que ya no está disponible.'
@@ -331,10 +344,57 @@ abstract final class Strings {
   static String stockInBranch(String branch) => 'Stock en $branch';
   static const String minimumStock = 'Stock mínimo';
   static String minimumStockOf(String amount) => 'Mínimo: $amount';
+  static String minimumStockWithSource(String amount, String source) =>
+      'Mínimo: $amount · $source';
   static const String changeMinimum = 'Cambiar mínimo';
+  static const String editFallbackMinimum = 'Cambiar respaldo';
   static const String minimumStockHint =
       'Cuando el stock llegue a esta cantidad, el producto se marca por reponer.';
+  static const String minimumStockFallbackLabel = 'Mínimo de respaldo';
+  static const String minimumStockFallbackHint =
+      'Se usa cuando el producto no tuvo ventas en los últimos 30 días. '
+      'Si vuelve a vender, el mínimo se calcula automáticamente.';
+  static String currentDynamicMinimum(String amount, String source) =>
+      'Mínimo automático actual: $amount ($source)';
   static const String minimumSaved = 'Stock mínimo actualizado';
+  static const String minimumStockSettingsTitle = 'Modo de stock mínimo';
+  static const String minimumStockModeManual = 'Manual';
+  static const String minimumStockModeDynamic = 'Dinámico';
+  static const String minimumStockAutoChip = 'Mínimo dinámico';
+  static const String minimumStockManualChip = 'Mínimo manual';
+  static const String minimumStockModeManualHint =
+      'Cada producto usa el mínimo que tú fijes en cada tienda.';
+  static const String minimumStockModeDynamicHint =
+      'Usa lo vendido en los últimos 7 días. Si no vendió en la semana, usa el promedio '
+      'semanal del mes (ventas de 30 días ÷ 4). Si no vendió en el mes, usa el mínimo '
+      'manual guardado como respaldo. Los productos por unidad se redondean hacia arriba.';
+  static const String minimumStockModeManualSaved = 'Stock mínimo configurado en modo manual';
+  static const String minimumStockModeDynamicSaved = 'Stock mínimo configurado en modo dinámico';
+  static String minimumStockModeLabel(MinimumStockMode mode) => switch (mode) {
+    MinimumStockMode.manual => 'Manual',
+    MinimumStockMode.dynamicMode => 'Dinámico',
+  };
+  static String minimumStockSourceLabel(MinimumStockSource source) => switch (source) {
+    MinimumStockSource.manual => 'Manual',
+    MinimumStockSource.week => 'Últimos 7 días',
+    MinimumStockSource.month => 'Promedio del mes',
+  };
+  static String minimumStockSourceDynamicLabel(MinimumStockSource source) => switch (source) {
+    MinimumStockSource.manual => 'Respaldo manual',
+    MinimumStockSource.week => 'Últimos 7 días',
+    MinimumStockSource.month => 'Promedio del mes',
+  };
+  static String minimumStockRowSource({
+    required bool isDynamic,
+    required MinimumStockSource source,
+  }) {
+    if (!isDynamic) return 'Manual';
+    return switch (source) {
+      MinimumStockSource.week => 'Dinámico (7 días)',
+      MinimumStockSource.month => 'Dinámico (mes)',
+      MinimumStockSource.manual => 'Respaldo manual',
+    };
+  }
   static const String registerEntry = 'Registrar entrada';
   static const String registerWaste = 'Registrar merma';
   static const String adjustStock = 'Ajustar stock';
@@ -385,6 +445,60 @@ abstract final class Strings {
   static const String productCreated = 'Producto creado';
   static const String productSaved = 'Producto guardado';
 
+  // Facturas de compra (solo MANAGER).
+  static const String purchaseInvoicesTitle = 'Facturas de compra';
+  static const String addInvoice = 'Agregar factura';
+  static const String invoiceDetailTitle = 'Detalle de factura';
+  static const String supplierLabel = 'Proveedor (opcional)';
+  static const String supplierHint = 'Ej. Distribuidora Norte';
+  static const String invoiceNumberLabel = 'N.º de factura (opcional)';
+  static const String invoiceNumberHint = 'Ej. F-00123';
+  static const String invoiceDateLabel = 'Fecha de la factura';
+  static const String invoiceCurrencyLabel = 'Moneda de la factura';
+  static const String invoiceNotesLabel = 'Nota (opcional)';
+  static const String invoiceNotesHint = 'Ej. Pago a 15 días, entrega parcial';
+  static const String invoiceNoRateWarning =
+      'No hay tasa activa para convertir bolívares. Regístrala o usa USD.';
+  static const String invoiceProductsTitle = 'Productos de la factura';
+  static const String addProductToInvoice = 'Agregar producto';
+  static const String pickProductTitle = 'Elige un producto';
+  static const String invoiceNoProductsYet =
+      'Agrega los productos que compraste para comparar costos y sumar stock.';
+  static const String invoiceAllProductsAdded = 'Ya agregaste todos los productos activos.';
+  static const String removeLine = 'Quitar producto';
+  static String currentCostOf(String amount) => 'Costo actual: $amount';
+  static String currentSalePriceOf(String amount) => 'Venta actual: $amount';
+  static String unitCostInCurrency(Currency currency) =>
+      currency == Currency.usd ? r'Costo unitario ($)' : 'Costo unitario (Bs)';
+  static String equivalentCostUsd(String amount, String unit) => 'Equivale a $amount / $unit';
+  static const String costUnchanged = 'Sin cambio';
+  static String costUp(String diff, String? percent) =>
+      percent == null ? 'Subió +$diff' : 'Subió +$diff (+$percent)';
+  static String costDown(String diff, String? percent) =>
+      percent == null ? 'Bajó $diff' : 'Bajó $diff ($percent)';
+  static String costChangeSummary(int up, int down) {
+    final parts = <String>[
+      if (up > 0) up == 1 ? '1 subió' : '$up subieron',
+      if (down > 0) down == 1 ? '1 bajó' : '$down bajaron',
+    ];
+    return parts.isEmpty ? 'Sin cambios de costo' : parts.join(' · ');
+  }
+  static const String updateCostToggle = 'Actualizar costo en el catálogo';
+  static const String costUpdatedBadge = 'Costo actualizado';
+  static const String newSalePriceOptional = r'Nuevo precio de venta ($, opcional)';
+  static String salePriceChanged(String before, String after) => 'Venta: $before → $after';
+  static String invoiceMarginPreview(String margin) => 'Margen estimado: $margin';
+  static const String invoiceTotal = 'Total factura';
+  static const String saveInvoice = 'Registrar factura';
+  static const String invoiceSaved = 'Factura registrada e inventario actualizado';
+  static const String invoiceNeedsProducts = 'Agrega al menos un producto.';
+  static const String invoiceInvalidLines = 'Revisa las cantidades y costos de cada producto.';
+  static const String emptyInvoicesTitle = 'Sin facturas registradas';
+  static const String emptyInvoicesMessage =
+      'Cuando registres una compra aparecerá aquí con la comparación de costos.';
+  static String invoiceTitleOf(String number, int id) =>
+      number.isNotEmpty ? 'Factura $number' : 'Factura #$id';
+
   // Ventas realizadas.
   static const String salesHistoryTitle = 'Ventas';
   static const String saleDetailTitle = 'Detalle de venta';
@@ -396,6 +510,11 @@ abstract final class Strings {
   static const String dayTotal = 'Total del día';
   static const String emptySalesTitle = 'Sin ventas este día';
   static const String emptySalesMessage = 'Las ventas que se registren aparecerán aquí.';
+  static const String deleteSale = 'Eliminar venta';
+  static const String deleteSaleTitle = '¿Eliminar venta?';
+  static const String deleteSaleMessage =
+      'Esta venta dejará de contar en los totales y en la caja, y sus productos volverán al inventario.';
+  static const String saleDeleted = 'Venta eliminada y stock repuesto';
   static String saleLine(int id, String time) => 'Venta #$id · $time';
 
   // Administración.
@@ -652,6 +771,36 @@ abstract final class Strings {
   static String overdueBody(int customers, String amount) => customers == 1
       ? 'Un cliente debe $amount con el plazo vencido.'
       : '$customers clientes deben $amount con el plazo vencido.';
+
+  // Resumen semanal (notificación de los lunes a las 9:00 a. m. para gerentes).
+  static const String weeklySummaryChannelName = 'Resumen semanal';
+  static const String weeklySummaryChannelDescription =
+      'Envía cada lunes a las 9:00 a. m. las ventas, ganancias, el Top 3 vendido y lo urgente por reponer.';
+  static String weeklySummaryNotificationTitle(String branch) => 'Resumen semanal · $branch';
+  static const String weeklySummaryNoSales = 'Sin ventas registradas en esta semana.';
+  static String weeklySummaryMetricsLine({
+    required int salesCount,
+    required String revenue,
+    required String profit,
+    required String margin,
+  }) => '${Strings.salesCount(salesCount)} · Ingresos: $revenue · Ganancia: $profit ($margin)';
+  static const String weeklySummaryTopHeader = 'Top 3 más vendidos:';
+  static String weeklySummaryTopLine({
+    required int position,
+    required String name,
+    required String quantity,
+    required String revenue,
+  }) => '$position. $name — $quantity ($revenue)';
+  static const String weeklySummaryRestockHeader = 'Top 3 por reponer:';
+  static String weeklySummaryRestockLine({
+    required int position,
+    required String name,
+    required String missingQuantity,
+    required bool isSingular,
+  }) => '$position. $name — ${isSingular ? 'falta' : 'faltan'} $missingQuantity';
+  static const String weeklySummaryTestTooltip = 'Probar notificación semanal';
+  static const String weeklySummaryTestSent =
+      'Notificación semanal enviada y programada para los lunes 9:00 a. m.';
 
   // Carrito.
   static const String viewCart = 'Ver carrito';

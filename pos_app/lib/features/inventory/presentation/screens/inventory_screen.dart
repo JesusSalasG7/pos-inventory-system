@@ -1,8 +1,11 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pos_app/app/router/route_names.dart';
+import 'package:pos_app/core/currency/money_formatter.dart';
 import 'package:pos_app/core/domain/category.dart';
+import 'package:pos_app/core/domain/enums.dart';
 import 'package:pos_app/core/l10n/strings.dart';
 import 'package:pos_app/core/session/current_user_provider.dart';
 import 'package:pos_app/core/theme/app_colors.dart';
@@ -21,6 +24,8 @@ import 'package:pos_app/core/widgets/section_card.dart';
 import 'package:pos_app/core/widgets/stock_badge.dart';
 import 'package:pos_app/features/inventory/domain/entities/product.dart';
 import 'package:pos_app/features/inventory/presentation/providers/inventory_providers.dart';
+import 'package:pos_app/features/inventory/presentation/providers/inventory_settings_provider.dart';
+import 'package:pos_app/features/inventory/presentation/widgets/inventory_settings_sheet.dart';
 
 /// Un producto activo está por reponer con stock en o bajo su mínimo: la
 /// misma regla que `inventory/low-stock/`.
@@ -67,6 +72,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final catalog = ref.watch(inventoryCatalogProvider);
     final isManager = ref.watch(currentUserProvider)?.isManager ?? false;
     final lowStockCount = catalog.value?.where(needsRestock).length ?? 0;
+    final minimumMode =
+        ref.watch(inventorySettingsControllerProvider).value?.minimumStockMode ??
+        MinimumStockMode.manual;
+    final isDynamic = minimumMode == MinimumStockMode.dynamicMode;
 
     return Scaffold(
       appBar: const ConnectedBranchHeader(),
@@ -95,6 +104,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     onChanged: (query) => setState(() => _query = query),
                   ),
                 ),
+                if (isManager)
+                  IconButton(
+                    tooltip: Strings.addInvoice,
+                    onPressed: () => context.push(RouteNames.purchaseInvoiceForm),
+                    icon: const Icon(Icons.post_add_rounded),
+                  ),
                 IconButton(
                   tooltip: Strings.viewMovements,
                   onPressed: () => context.push(RouteNames.inventoryMovements),
@@ -112,24 +127,52 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: FilterChip(
-                selected: _onlyLowStock,
-                onSelected: (selected) => setState(() => _onlyLowStock = selected),
-                avatar: _onlyLowStock
-                    ? null
-                    : const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.warning),
-                label: Text(
-                  lowStockCount > 0
-                      ? Strings.onlyLowStockCount(lowStockCount)
-                      : Strings.onlyLowStock,
-                ),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  FilterChip(
+                    selected: _onlyLowStock,
+                    onSelected: (selected) => setState(() => _onlyLowStock = selected),
+                    avatar: _onlyLowStock
+                        ? null
+                        : const Icon(
+                            Icons.warning_amber_rounded,
+                            size: 18,
+                            color: AppColors.warning,
+                          ),
+                    label: Text(
+                      lowStockCount > 0
+                          ? Strings.onlyLowStockCount(lowStockCount)
+                          : Strings.onlyLowStock,
+                    ),
+                  ),
+                  if (isManager || isDynamic)
+                    ActionChip(
+                      avatar: Icon(
+                        isDynamic ? Icons.auto_graph_rounded : Icons.tune_rounded,
+                        size: 18,
+                        color: isDynamic ? AppColors.primaryDark : AppColors.textSecondary,
+                      ),
+                      label: Text(
+                        isDynamic
+                            ? Strings.minimumStockAutoChip
+                            : Strings.minimumStockManualChip,
+                      ),
+                      onPressed: isManager ? () => showInventorySettingsSheet(context) : null,
+                    ),
+                ],
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
+          if (catalog.isRefreshing) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => ref.refresh(inventoryCatalogProvider.future),
+              onRefresh: () {
+                ref.invalidate(inventorySettingsControllerProvider);
+                return ref.refresh(inventoryCatalogProvider.future);
+              },
               child: AsyncValueView<List<StockedProduct>>(
                 value: catalog,
                 onRetry: () => ref.invalidate(inventoryCatalogProvider),
@@ -166,6 +209,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       return _InventoryRow(
                         key: ValueKey(item.product.id),
                         item: item,
+                        isDynamic: isDynamic,
                         onTap: () => context.push(RouteNames.productDetail(item.product.id)),
                       );
                     },
@@ -201,14 +245,26 @@ class InactivePill extends StatelessWidget {
 }
 
 class _InventoryRow extends StatelessWidget {
-  const _InventoryRow({required this.item, required this.onTap, super.key});
+  const _InventoryRow({
+    required this.item,
+    required this.isDynamic,
+    required this.onTap,
+    super.key,
+  });
 
   final StockedProduct item;
+  final bool isDynamic;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final product = item.product;
+    final showMinimum =
+        product.active && (isDynamic || item.minimumStock > Decimal.zero);
+    final minimumAmount = Strings.stockOf(
+      MoneyFormatter.quantity(item.minimumStock),
+      Strings.unitShort(product.unit),
+    );
     return SectionCard(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -241,6 +297,21 @@ class _InventoryRow extends StatelessWidget {
                       if (!product.active) const InactivePill(),
                     ],
                   ),
+                  if (showMinimum) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      Strings.minimumStockWithSource(
+                        minimumAmount,
+                        Strings.minimumStockRowSource(
+                          isDynamic: isDynamic,
+                          source: item.minimumStockSource,
+                        ),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall.copyWith(fontSize: 12),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -25,7 +25,7 @@ class MoneyLine extends StatelessWidget {
   });
 
   final String label;
-  final Decimal usd;
+  final Decimal? usd;
   final Decimal ves;
   final bool emphasized;
   final bool muted;
@@ -36,6 +36,7 @@ class MoneyLine extends StatelessWidget {
     final amountStyle = emphasized
         ? AppTypography.amount(18, color: color)
         : AppTypography.amountSecondary(15, color: color);
+    final currentUsd = usd;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
@@ -53,7 +54,7 @@ class MoneyLine extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(MoneyFormatter.usd(usd), style: amountStyle),
+              Text(currentUsd == null ? '—' : MoneyFormatter.usd(currentUsd), style: amountStyle),
               Text(MoneyFormatter.ves(ves), style: amountStyle),
             ],
           ),
@@ -107,14 +108,16 @@ class CashSummaryView extends StatelessWidget {
             children: [
               MoneyLine(
                 label: Strings.electronicSales,
-                usd: summary.electronicSalesUsd,
+                usd:
+                    summary.electronicSalesBcvUsd ??
+                    (summary.electronicSalesVes == Decimal.zero ? Decimal.zero : null),
                 ves: summary.electronicSalesVes,
                 muted: true,
               ),
               if (summary.creditElectronicVes > Decimal.zero)
                 MoneyLine(
                   label: Strings.creditElectronicPayments,
-                  usd: Decimal.zero,
+                  usd: summary.creditElectronicBcvUsd,
                   ves: summary.creditElectronicVes,
                   muted: true,
                 ),

@@ -26,7 +26,7 @@ from apps.sales.services import sale_calculator
 from core.branch_scope import can_access_branch, has_all_branches_access, resolve_branch
 from core.enums import Currency, PaymentMethod
 from core.exceptions import BranchAccessDeniedError, DomainError, NotFoundError
-from core.money import quantize_money, quantize_quantity
+from core.money import quantize_money, quantize_quantity, ves_to_usd
 from core.payment_rules import METHOD_CURRENCY
 
 
@@ -162,6 +162,62 @@ def get_sale(sale_id: int, user: User) -> Sale:
     return sale
 
 
+def cancel_sale(sale_id: int, user: User) -> Sale:
+    """Anula una venta del día actual y repone sus productos en el inventario.
+
+    La venta no se borra de la base de datos: se marca con `cancelled_at` y
+    `cancelled_by` para conservar la trazabilidad contable y del Kardex.
+
+    Reglas:
+    - Solo ventas de la fecha local actual (`America/Caracas`).
+    - La caja de la venta debe seguir abierta y el usuario debe ser su dueño
+      o un MANAGER con acceso a la sucursal.
+    - Si la venta fue a crédito y la deuda ya tiene abonos, se rechaza.
+    - Bloquea primero la caja y después el inventario ordenado por `product_id`
+      (mismo orden que `create_sale`).
+    """
+    sale = get_sale(sale_id, user)
+    _require_cancellable(sale)
+
+    with transaction.atomic():
+        cash_session_service.lock_open_session(sale.cash_session_id, user)
+        locked_sale = sale_repository.lock_by_id(sale_id)
+        if locked_sale is None:
+            raise NotFoundError(
+                "La venta no existe.", code="sale_not_found", meta={"sale_id": sale_id}
+            )
+        _require_cancellable(locked_sale)
+
+        now = timezone.now()
+        credit_service.cancel_for_sale(locked_sale.pk, cancelled_at=now)
+        quantities: dict[int, Decimal] = {}
+        for detail in locked_sale.details.all():
+            quantities[detail.product_id] = (
+                quantities.get(detail.product_id, Decimal("0")) + detail.quantity
+            )
+        stock_service.restore_for_cancelled_sale(sale=locked_sale, quantities=quantities, user=user)
+        sale_repository.mark_cancelled(locked_sale, cancelled_by=user, cancelled_at=now)
+
+    return sale_repository.get_by_id(sale_id)
+
+
+def _require_cancellable(sale: Sale) -> None:
+    if sale.cancelled_at is not None:
+        raise DomainError(
+            "La venta ya fue eliminada.",
+            code="sale_already_cancelled",
+            status_code=409,
+            meta={"sale_id": sale.pk, "cancelled_at": sale.cancelled_at.isoformat()},
+        )
+    if timezone.localtime(sale.created_at).date() != timezone.localdate():
+        raise DomainError(
+            "Solo se pueden eliminar ventas del día actual.",
+            code="sale_not_from_today",
+            status_code=422,
+            meta={"sale_id": sale.pk},
+        )
+
+
 def list_sales(
     user: User,
     *,
@@ -189,11 +245,31 @@ def get_sales_summary(
     branch: str | None = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
-) -> dict[str, Decimal | int]:
-    """Resumen del periodo: número de ventas y totales en USD y VES."""
-    return sale_repository.summarize(
-        branch=_scope_branch(user, branch), date_from=date_from, date_to=date_to
+) -> dict[str, Decimal | int | None]:
+    """Resumen del periodo: número de ventas, totales facturados y equivalente BCV."""
+    scoped = _scope_branch(user, branch)
+    summary = sale_repository.summarize(branch=scoped, date_from=date_from, date_to=date_to)
+    payments = sale_repository.payment_totals_by_currency(
+        branch=scoped, date_from=date_from, date_to=date_to
     )
+    total_bcv_usd = _bcv_total_usd(int(summary["sales_count"]), payments)
+    return {**summary, "total_bcv_usd": total_bcv_usd}
+
+
+def _bcv_total_usd(sales_count: int, payments: dict[str, Decimal]) -> Decimal | None:
+    """Dólares cobrados tal cual + bolívares cobrados divididos entre la tasa del BCV."""
+    if sales_count == 0:
+        return Decimal("0.00")
+    if not payments:
+        return None
+    usd_paid = payments.get(Currency.USD, Decimal("0.00"))
+    ves_paid = payments.get(Currency.VES, Decimal("0.00"))
+    if ves_paid == Decimal("0.00"):
+        return quantize_money(usd_paid)
+    bcv_rate = bcv_rate_service.get_cost_rate()
+    if bcv_rate is None:
+        return None
+    return quantize_money(usd_paid + ves_to_usd(ves_paid, bcv_rate))
 
 
 def get_payment_totals_for_session(cash_session_id: int) -> dict[tuple[str, str], Decimal]:

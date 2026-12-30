@@ -29,7 +29,7 @@ class RateChangeNoticeController extends _$RateChangeNoticeController {
   RateChangeNotice? build() {
     ref.listen(activeExchangeRateProvider, (_, next) {
       final rate = next.value;
-      if (rate != null) _check(rate);
+      if (rate != null && !rate.isStale) _check(rate);
     }, fireImmediately: true);
     return null;
   }

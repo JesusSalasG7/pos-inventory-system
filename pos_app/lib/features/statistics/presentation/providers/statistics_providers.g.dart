@@ -56,7 +56,8 @@ final class StatsFilterControllerProvider
   }
 }
 
-String _$statsFilterControllerHash() => r'4fdd7fd992c1fcb69c9d6af91ef931a29a842abb';
+String _$statsFilterControllerHash() =>
+    r'4fdd7fd992c1fcb69c9d6af91ef931a29a842abb';
 
 /// Filtros globales de la pantalla de estadísticas. Por defecto, los últimos
 /// 30 días de la tienda, sin categoría.
@@ -118,7 +119,8 @@ final class RankingOrderControllerProvider
   }
 }
 
-String _$rankingOrderControllerHash() => r'1098348374b51d212805494208efc62b260295aa';
+String _$rankingOrderControllerHash() =>
+    r'1098348374b51d212805494208efc62b260295aa';
 
 /// Orden elegido en el ranking de productos. Cambiarlo solo recarga el ranking.
 
@@ -144,7 +146,12 @@ abstract class _$RankingOrderController extends $Notifier<RankingOrder> {
 final statsSummaryProvider = StatsSummaryProvider._();
 
 final class StatsSummaryProvider
-    extends $FunctionalProvider<AsyncValue<StatsSummary>, StatsSummary, FutureOr<StatsSummary>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<StatsSummary>,
+          StatsSummary,
+          FutureOr<StatsSummary>
+        >
     with $FutureModifier<StatsSummary>, $FutureProvider<StatsSummary> {
   StatsSummaryProvider._()
     : super(
@@ -162,8 +169,9 @@ final class StatsSummaryProvider
 
   @$internal
   @override
-  $FutureProviderElement<StatsSummary> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<StatsSummary> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<StatsSummary> create(Ref ref) {
@@ -178,7 +186,11 @@ final statsCreditBreakdownProvider = StatsCreditBreakdownProvider._();
 
 final class StatsCreditBreakdownProvider
     extends
-        $FunctionalProvider<AsyncValue<CreditBreakdown>, CreditBreakdown, FutureOr<CreditBreakdown>>
+        $FunctionalProvider<
+          AsyncValue<CreditBreakdown>,
+          CreditBreakdown,
+          FutureOr<CreditBreakdown>
+        >
     with $FutureModifier<CreditBreakdown>, $FutureProvider<CreditBreakdown> {
   StatsCreditBreakdownProvider._()
     : super(
@@ -196,8 +208,9 @@ final class StatsCreditBreakdownProvider
 
   @$internal
   @override
-  $FutureProviderElement<CreditBreakdown> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<CreditBreakdown> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<CreditBreakdown> create(Ref ref) {
@@ -205,13 +218,19 @@ final class StatsCreditBreakdownProvider
   }
 }
 
-String _$statsCreditBreakdownHash() => r'74e4acd89dd059b2a68b58bd0684f65a5b13c012';
+String _$statsCreditBreakdownHash() =>
+    r'74e4acd89dd059b2a68b58bd0684f65a5b13c012';
 
 @ProviderFor(statsGroups)
 final statsGroupsProvider = StatsGroupsProvider._();
 
 final class StatsGroupsProvider
-    extends $FunctionalProvider<AsyncValue<GroupReport>, GroupReport, FutureOr<GroupReport>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<GroupReport>,
+          GroupReport,
+          FutureOr<GroupReport>
+        >
     with $FutureModifier<GroupReport>, $FutureProvider<GroupReport> {
   StatsGroupsProvider._()
     : super(
@@ -229,8 +248,9 @@ final class StatsGroupsProvider
 
   @$internal
   @override
-  $FutureProviderElement<GroupReport> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<GroupReport> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<GroupReport> create(Ref ref) {
@@ -250,7 +270,9 @@ final class StatsRankingProvider
           List<ProductPerformance>,
           FutureOr<List<ProductPerformance>>
         >
-    with $FutureModifier<List<ProductPerformance>>, $FutureProvider<List<ProductPerformance>> {
+    with
+        $FutureModifier<List<ProductPerformance>>,
+        $FutureProvider<List<ProductPerformance>> {
   StatsRankingProvider._()
     : super(
         from: null,
@@ -267,8 +289,9 @@ final class StatsRankingProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<ProductPerformance>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<List<ProductPerformance>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<ProductPerformance>> create(Ref ref) {
@@ -282,7 +305,12 @@ String _$statsRankingHash() => r'f3c9875726208f903848669209679849fc5ac7d0';
 final statsMatrixProvider = StatsMatrixProvider._();
 
 final class StatsMatrixProvider
-    extends $FunctionalProvider<AsyncValue<StatsMatrix>, StatsMatrix, FutureOr<StatsMatrix>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<StatsMatrix>,
+          StatsMatrix,
+          FutureOr<StatsMatrix>
+        >
     with $FutureModifier<StatsMatrix>, $FutureProvider<StatsMatrix> {
   StatsMatrixProvider._()
     : super(
@@ -300,8 +328,9 @@ final class StatsMatrixProvider
 
   @$internal
   @override
-  $FutureProviderElement<StatsMatrix> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<StatsMatrix> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<StatsMatrix> create(Ref ref) {
@@ -322,7 +351,11 @@ final statsInventoryHealthProvider = StatsInventoryHealthProvider._();
 
 final class StatsInventoryHealthProvider
     extends
-        $FunctionalProvider<AsyncValue<InventoryHealth>, InventoryHealth, FutureOr<InventoryHealth>>
+        $FunctionalProvider<
+          AsyncValue<InventoryHealth>,
+          InventoryHealth,
+          FutureOr<InventoryHealth>
+        >
     with $FutureModifier<InventoryHealth>, $FutureProvider<InventoryHealth> {
   /// Salud del inventario a la fecha de hoy. Solo depende de la categoría del
   /// filtro: cambiar el período no la vuelve a pedir.
@@ -342,8 +375,9 @@ final class StatsInventoryHealthProvider
 
   @$internal
   @override
-  $FutureProviderElement<InventoryHealth> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<InventoryHealth> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<InventoryHealth> create(Ref ref) {
@@ -351,4 +385,5 @@ final class StatsInventoryHealthProvider
   }
 }
 
-String _$statsInventoryHealthHash() => r'71c099a9651a5736c2bae8d74707f14c518a63f8';
+String _$statsInventoryHealthHash() =>
+    r'71c099a9651a5736c2bae8d74707f14c518a63f8';

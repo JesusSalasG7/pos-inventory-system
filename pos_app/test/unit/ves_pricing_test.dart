@@ -35,6 +35,26 @@ void main() {
       expect(VesPricing.lineSubtotal(dec('2.5'), dec('1.20'), rate, roundUp: false), dec('450.9'));
     });
 
+    test('sin redondeo no redondea USD antes de convertir a bolívares', () {
+      // 0,40 × 1,99 = 0,796 USD (→ $0,80); en Bs debe ser 796,00 y no 800,00.
+      final soap = product(3, 'Jabón líquido', price: '1.99', unit: UnitOfMeasure.liter);
+      final cart = Cart(items: [item(soap, '0.40')]);
+      final soapRate = dec('1000');
+
+      expect(VesPricing.lineSubtotal(dec('0.40'), dec('1.99'), soapRate, roundUp: false), dec('796'));
+      expect(cart.totalUsd, dec('0.80'));
+      expect(cart.totalVes(soapRate, roundUp: false), dec('796'));
+
+      final prefill = CheckoutMath.prefillFor(
+        method: PaymentMethod.cashVes,
+        totalUsd: cart.totalUsd,
+        totalVes: cart.totalVes(soapRate, roundUp: false),
+        rate: soapRate,
+        lines: const [],
+      );
+      expect(prefill, dec('796'));
+    });
+
     test('con redondeo solo el precio unitario sube al bolívar entero', () {
       expect(VesPricing.unitPrice(dec('1.20'), rate, roundUp: true), dec('181'));
       // 2,5 × 181 = 452,5: el subtotal no vuelve a subir.

@@ -306,9 +306,272 @@ as bool,
 
 
 /// @nodoc
+mixin _$InventorySettingsDto {
+
+ String get minimumStockMode;
+/// Create a copy of InventorySettingsDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$InventorySettingsDtoCopyWith<InventorySettingsDto> get copyWith => _$InventorySettingsDtoCopyWithImpl<InventorySettingsDto>(this as InventorySettingsDto, _$identity);
+
+  /// Serializes this InventorySettingsDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InventorySettingsDto&&(identical(other.minimumStockMode, minimumStockMode) || other.minimumStockMode == minimumStockMode));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,minimumStockMode);
+
+@override
+String toString() {
+  return 'InventorySettingsDto(minimumStockMode: $minimumStockMode)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $InventorySettingsDtoCopyWith<$Res>  {
+  factory $InventorySettingsDtoCopyWith(InventorySettingsDto value, $Res Function(InventorySettingsDto) _then) = _$InventorySettingsDtoCopyWithImpl;
+@useResult
+$Res call({
+ String minimumStockMode
+});
+
+
+
+
+}
+/// @nodoc
+class _$InventorySettingsDtoCopyWithImpl<$Res>
+    implements $InventorySettingsDtoCopyWith<$Res> {
+  _$InventorySettingsDtoCopyWithImpl(this._self, this._then);
+
+  final InventorySettingsDto _self;
+  final $Res Function(InventorySettingsDto) _then;
+
+/// Create a copy of InventorySettingsDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? minimumStockMode = null,}) {
+  return _then(_self.copyWith(
+minimumStockMode: null == minimumStockMode ? _self.minimumStockMode : minimumStockMode // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [InventorySettingsDto].
+extension InventorySettingsDtoPatterns on InventorySettingsDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _InventorySettingsDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _InventorySettingsDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _InventorySettingsDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _InventorySettingsDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _InventorySettingsDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _InventorySettingsDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String minimumStockMode)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _InventorySettingsDto() when $default != null:
+return $default(_that.minimumStockMode);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String minimumStockMode)  $default,) {final _that = this;
+switch (_that) {
+case _InventorySettingsDto():
+return $default(_that.minimumStockMode);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String minimumStockMode)?  $default,) {final _that = this;
+switch (_that) {
+case _InventorySettingsDto() when $default != null:
+return $default(_that.minimumStockMode);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _InventorySettingsDto extends InventorySettingsDto {
+  const _InventorySettingsDto({required this.minimumStockMode}): super._();
+  factory _InventorySettingsDto.fromJson(Map<String, dynamic> json) => _$InventorySettingsDtoFromJson(json);
+
+@override final  String minimumStockMode;
+
+/// Create a copy of InventorySettingsDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$InventorySettingsDtoCopyWith<_InventorySettingsDto> get copyWith => __$InventorySettingsDtoCopyWithImpl<_InventorySettingsDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$InventorySettingsDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InventorySettingsDto&&(identical(other.minimumStockMode, minimumStockMode) || other.minimumStockMode == minimumStockMode));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,minimumStockMode);
+
+@override
+String toString() {
+  return 'InventorySettingsDto(minimumStockMode: $minimumStockMode)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$InventorySettingsDtoCopyWith<$Res> implements $InventorySettingsDtoCopyWith<$Res> {
+  factory _$InventorySettingsDtoCopyWith(_InventorySettingsDto value, $Res Function(_InventorySettingsDto) _then) = __$InventorySettingsDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String minimumStockMode
+});
+
+
+
+
+}
+/// @nodoc
+class __$InventorySettingsDtoCopyWithImpl<$Res>
+    implements _$InventorySettingsDtoCopyWith<$Res> {
+  __$InventorySettingsDtoCopyWithImpl(this._self, this._then);
+
+  final _InventorySettingsDto _self;
+  final $Res Function(_InventorySettingsDto) _then;
+
+/// Create a copy of InventorySettingsDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? minimumStockMode = null,}) {
+  return _then(_InventorySettingsDto(
+minimumStockMode: null == minimumStockMode ? _self.minimumStockMode : minimumStockMode // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$BranchStockDto {
 
- int get id; int get product; String get productName; String get branch;@DecimalConverter() Decimal get currentStock;@DecimalConverter() Decimal get minimumStock;
+ int get id; int get product; String get productName; String get branch;@DecimalConverter() Decimal get currentStock;@DecimalConverter() Decimal get minimumStock;@DecimalConverter() Decimal? get manualMinimumStock; String get minimumStockSource;
 /// Create a copy of BranchStockDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -321,16 +584,16 @@ $BranchStockDtoCopyWith<BranchStockDto> get copyWith => _$BranchStockDtoCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BranchStockDto&&(identical(other.id, id) || other.id == id)&&(identical(other.product, product) || other.product == product)&&(identical(other.productName, productName) || other.productName == productName)&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.currentStock, currentStock) || other.currentStock == currentStock)&&(identical(other.minimumStock, minimumStock) || other.minimumStock == minimumStock));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BranchStockDto&&(identical(other.id, id) || other.id == id)&&(identical(other.product, product) || other.product == product)&&(identical(other.productName, productName) || other.productName == productName)&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.currentStock, currentStock) || other.currentStock == currentStock)&&(identical(other.minimumStock, minimumStock) || other.minimumStock == minimumStock)&&(identical(other.manualMinimumStock, manualMinimumStock) || other.manualMinimumStock == manualMinimumStock)&&(identical(other.minimumStockSource, minimumStockSource) || other.minimumStockSource == minimumStockSource));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,product,productName,branch,currentStock,minimumStock);
+int get hashCode => Object.hash(runtimeType,id,product,productName,branch,currentStock,minimumStock,manualMinimumStock,minimumStockSource);
 
 @override
 String toString() {
-  return 'BranchStockDto(id: $id, product: $product, productName: $productName, branch: $branch, currentStock: $currentStock, minimumStock: $minimumStock)';
+  return 'BranchStockDto(id: $id, product: $product, productName: $productName, branch: $branch, currentStock: $currentStock, minimumStock: $minimumStock, manualMinimumStock: $manualMinimumStock, minimumStockSource: $minimumStockSource)';
 }
 
 
@@ -341,7 +604,7 @@ abstract mixin class $BranchStockDtoCopyWith<$Res>  {
   factory $BranchStockDtoCopyWith(BranchStockDto value, $Res Function(BranchStockDto) _then) = _$BranchStockDtoCopyWithImpl;
 @useResult
 $Res call({
- int id, int product, String productName, String branch,@DecimalConverter() Decimal currentStock,@DecimalConverter() Decimal minimumStock
+ int id, int product, String productName, String branch,@DecimalConverter() Decimal currentStock,@DecimalConverter() Decimal minimumStock,@DecimalConverter() Decimal? manualMinimumStock, String minimumStockSource
 });
 
 
@@ -358,7 +621,7 @@ class _$BranchStockDtoCopyWithImpl<$Res>
 
 /// Create a copy of BranchStockDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? product = null,Object? productName = null,Object? branch = null,Object? currentStock = null,Object? minimumStock = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? product = null,Object? productName = null,Object? branch = null,Object? currentStock = null,Object? minimumStock = null,Object? manualMinimumStock = freezed,Object? minimumStockSource = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,product: null == product ? _self.product : product // ignore: cast_nullable_to_non_nullable
@@ -366,7 +629,9 @@ as int,productName: null == productName ? _self.productName : productName // ign
 as String,branch: null == branch ? _self.branch : branch // ignore: cast_nullable_to_non_nullable
 as String,currentStock: null == currentStock ? _self.currentStock : currentStock // ignore: cast_nullable_to_non_nullable
 as Decimal,minimumStock: null == minimumStock ? _self.minimumStock : minimumStock // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,manualMinimumStock: freezed == manualMinimumStock ? _self.manualMinimumStock : manualMinimumStock // ignore: cast_nullable_to_non_nullable
+as Decimal?,minimumStockSource: null == minimumStockSource ? _self.minimumStockSource : minimumStockSource // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -451,10 +716,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int product,  String productName,  String branch, @DecimalConverter()  Decimal currentStock, @DecimalConverter()  Decimal minimumStock)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int product,  String productName,  String branch, @DecimalConverter()  Decimal currentStock, @DecimalConverter()  Decimal minimumStock, @DecimalConverter()  Decimal? manualMinimumStock,  String minimumStockSource)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BranchStockDto() when $default != null:
-return $default(_that.id,_that.product,_that.productName,_that.branch,_that.currentStock,_that.minimumStock);case _:
+return $default(_that.id,_that.product,_that.productName,_that.branch,_that.currentStock,_that.minimumStock,_that.manualMinimumStock,_that.minimumStockSource);case _:
   return orElse();
 
 }
@@ -472,10 +737,10 @@ return $default(_that.id,_that.product,_that.productName,_that.branch,_that.curr
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int product,  String productName,  String branch, @DecimalConverter()  Decimal currentStock, @DecimalConverter()  Decimal minimumStock)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int product,  String productName,  String branch, @DecimalConverter()  Decimal currentStock, @DecimalConverter()  Decimal minimumStock, @DecimalConverter()  Decimal? manualMinimumStock,  String minimumStockSource)  $default,) {final _that = this;
 switch (_that) {
 case _BranchStockDto():
-return $default(_that.id,_that.product,_that.productName,_that.branch,_that.currentStock,_that.minimumStock);case _:
+return $default(_that.id,_that.product,_that.productName,_that.branch,_that.currentStock,_that.minimumStock,_that.manualMinimumStock,_that.minimumStockSource);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -492,10 +757,10 @@ return $default(_that.id,_that.product,_that.productName,_that.branch,_that.curr
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int product,  String productName,  String branch, @DecimalConverter()  Decimal currentStock, @DecimalConverter()  Decimal minimumStock)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int product,  String productName,  String branch, @DecimalConverter()  Decimal currentStock, @DecimalConverter()  Decimal minimumStock, @DecimalConverter()  Decimal? manualMinimumStock,  String minimumStockSource)?  $default,) {final _that = this;
 switch (_that) {
 case _BranchStockDto() when $default != null:
-return $default(_that.id,_that.product,_that.productName,_that.branch,_that.currentStock,_that.minimumStock);case _:
+return $default(_that.id,_that.product,_that.productName,_that.branch,_that.currentStock,_that.minimumStock,_that.manualMinimumStock,_that.minimumStockSource);case _:
   return null;
 
 }
@@ -507,7 +772,7 @@ return $default(_that.id,_that.product,_that.productName,_that.branch,_that.curr
 @JsonSerializable()
 
 class _BranchStockDto extends BranchStockDto {
-  const _BranchStockDto({required this.id, required this.product, required this.productName, required this.branch, @DecimalConverter() required this.currentStock, @DecimalConverter() required this.minimumStock}): super._();
+  const _BranchStockDto({required this.id, required this.product, required this.productName, required this.branch, @DecimalConverter() required this.currentStock, @DecimalConverter() required this.minimumStock, @DecimalConverter() this.manualMinimumStock, this.minimumStockSource = 'MANUAL'}): super._();
   factory _BranchStockDto.fromJson(Map<String, dynamic> json) => _$BranchStockDtoFromJson(json);
 
 @override final  int id;
@@ -516,6 +781,8 @@ class _BranchStockDto extends BranchStockDto {
 @override final  String branch;
 @override@DecimalConverter() final  Decimal currentStock;
 @override@DecimalConverter() final  Decimal minimumStock;
+@override@DecimalConverter() final  Decimal? manualMinimumStock;
+@override@JsonKey() final  String minimumStockSource;
 
 /// Create a copy of BranchStockDto
 /// with the given fields replaced by the non-null parameter values.
@@ -530,16 +797,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BranchStockDto&&(identical(other.id, id) || other.id == id)&&(identical(other.product, product) || other.product == product)&&(identical(other.productName, productName) || other.productName == productName)&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.currentStock, currentStock) || other.currentStock == currentStock)&&(identical(other.minimumStock, minimumStock) || other.minimumStock == minimumStock));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BranchStockDto&&(identical(other.id, id) || other.id == id)&&(identical(other.product, product) || other.product == product)&&(identical(other.productName, productName) || other.productName == productName)&&(identical(other.branch, branch) || other.branch == branch)&&(identical(other.currentStock, currentStock) || other.currentStock == currentStock)&&(identical(other.minimumStock, minimumStock) || other.minimumStock == minimumStock)&&(identical(other.manualMinimumStock, manualMinimumStock) || other.manualMinimumStock == manualMinimumStock)&&(identical(other.minimumStockSource, minimumStockSource) || other.minimumStockSource == minimumStockSource));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,product,productName,branch,currentStock,minimumStock);
+int get hashCode => Object.hash(runtimeType,id,product,productName,branch,currentStock,minimumStock,manualMinimumStock,minimumStockSource);
 
 @override
 String toString() {
-  return 'BranchStockDto(id: $id, product: $product, productName: $productName, branch: $branch, currentStock: $currentStock, minimumStock: $minimumStock)';
+  return 'BranchStockDto(id: $id, product: $product, productName: $productName, branch: $branch, currentStock: $currentStock, minimumStock: $minimumStock, manualMinimumStock: $manualMinimumStock, minimumStockSource: $minimumStockSource)';
 }
 
 
@@ -550,7 +817,7 @@ abstract mixin class _$BranchStockDtoCopyWith<$Res> implements $BranchStockDtoCo
   factory _$BranchStockDtoCopyWith(_BranchStockDto value, $Res Function(_BranchStockDto) _then) = __$BranchStockDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int product, String productName, String branch,@DecimalConverter() Decimal currentStock,@DecimalConverter() Decimal minimumStock
+ int id, int product, String productName, String branch,@DecimalConverter() Decimal currentStock,@DecimalConverter() Decimal minimumStock,@DecimalConverter() Decimal? manualMinimumStock, String minimumStockSource
 });
 
 
@@ -567,7 +834,7 @@ class __$BranchStockDtoCopyWithImpl<$Res>
 
 /// Create a copy of BranchStockDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? product = null,Object? productName = null,Object? branch = null,Object? currentStock = null,Object? minimumStock = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? product = null,Object? productName = null,Object? branch = null,Object? currentStock = null,Object? minimumStock = null,Object? manualMinimumStock = freezed,Object? minimumStockSource = null,}) {
   return _then(_BranchStockDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,product: null == product ? _self.product : product // ignore: cast_nullable_to_non_nullable
@@ -575,7 +842,9 @@ as int,productName: null == productName ? _self.productName : productName // ign
 as String,branch: null == branch ? _self.branch : branch // ignore: cast_nullable_to_non_nullable
 as String,currentStock: null == currentStock ? _self.currentStock : currentStock // ignore: cast_nullable_to_non_nullable
 as Decimal,minimumStock: null == minimumStock ? _self.minimumStock : minimumStock // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,manualMinimumStock: freezed == manualMinimumStock ? _self.manualMinimumStock : manualMinimumStock // ignore: cast_nullable_to_non_nullable
+as Decimal?,minimumStockSource: null == minimumStockSource ? _self.minimumStockSource : minimumStockSource // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

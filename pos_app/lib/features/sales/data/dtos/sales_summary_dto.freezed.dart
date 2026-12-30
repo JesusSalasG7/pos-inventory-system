@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SalesSummaryDto {
 
- int get salesCount;@DecimalConverter() Decimal get totalUsd;@DecimalConverter() Decimal get totalVes;
+ int get salesCount;@DecimalConverter() Decimal get totalUsd;@DecimalConverter() Decimal get totalVes;@NullableDecimalConverter() Decimal? get totalBcvUsd;
 /// Create a copy of SalesSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $SalesSummaryDtoCopyWith<SalesSummaryDto> get copyWith => _$SalesSummaryDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesSummaryDto&&(identical(other.salesCount, salesCount) || other.salesCount == salesCount)&&(identical(other.totalUsd, totalUsd) || other.totalUsd == totalUsd)&&(identical(other.totalVes, totalVes) || other.totalVes == totalVes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesSummaryDto&&(identical(other.salesCount, salesCount) || other.salesCount == salesCount)&&(identical(other.totalUsd, totalUsd) || other.totalUsd == totalUsd)&&(identical(other.totalVes, totalVes) || other.totalVes == totalVes)&&(identical(other.totalBcvUsd, totalBcvUsd) || other.totalBcvUsd == totalBcvUsd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,salesCount,totalUsd,totalVes);
+int get hashCode => Object.hash(runtimeType,salesCount,totalUsd,totalVes,totalBcvUsd);
 
 @override
 String toString() {
-  return 'SalesSummaryDto(salesCount: $salesCount, totalUsd: $totalUsd, totalVes: $totalVes)';
+  return 'SalesSummaryDto(salesCount: $salesCount, totalUsd: $totalUsd, totalVes: $totalVes, totalBcvUsd: $totalBcvUsd)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $SalesSummaryDtoCopyWith<$Res>  {
   factory $SalesSummaryDtoCopyWith(SalesSummaryDto value, $Res Function(SalesSummaryDto) _then) = _$SalesSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
- int salesCount,@DecimalConverter() Decimal totalUsd,@DecimalConverter() Decimal totalVes
+ int salesCount,@DecimalConverter() Decimal totalUsd,@DecimalConverter() Decimal totalVes,@NullableDecimalConverter() Decimal? totalBcvUsd
 });
 
 
@@ -65,12 +65,13 @@ class _$SalesSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of SalesSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? salesCount = null,Object? totalUsd = null,Object? totalVes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? salesCount = null,Object? totalUsd = null,Object? totalVes = null,Object? totalBcvUsd = freezed,}) {
   return _then(_self.copyWith(
 salesCount: null == salesCount ? _self.salesCount : salesCount // ignore: cast_nullable_to_non_nullable
 as int,totalUsd: null == totalUsd ? _self.totalUsd : totalUsd // ignore: cast_nullable_to_non_nullable
 as Decimal,totalVes: null == totalVes ? _self.totalVes : totalVes // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,totalBcvUsd: freezed == totalBcvUsd ? _self.totalBcvUsd : totalBcvUsd // ignore: cast_nullable_to_non_nullable
+as Decimal?,
   ));
 }
 
@@ -155,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int salesCount, @DecimalConverter()  Decimal totalUsd, @DecimalConverter()  Decimal totalVes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int salesCount, @DecimalConverter()  Decimal totalUsd, @DecimalConverter()  Decimal totalVes, @NullableDecimalConverter()  Decimal? totalBcvUsd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SalesSummaryDto() when $default != null:
-return $default(_that.salesCount,_that.totalUsd,_that.totalVes);case _:
+return $default(_that.salesCount,_that.totalUsd,_that.totalVes,_that.totalBcvUsd);case _:
   return orElse();
 
 }
@@ -176,10 +177,10 @@ return $default(_that.salesCount,_that.totalUsd,_that.totalVes);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int salesCount, @DecimalConverter()  Decimal totalUsd, @DecimalConverter()  Decimal totalVes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int salesCount, @DecimalConverter()  Decimal totalUsd, @DecimalConverter()  Decimal totalVes, @NullableDecimalConverter()  Decimal? totalBcvUsd)  $default,) {final _that = this;
 switch (_that) {
 case _SalesSummaryDto():
-return $default(_that.salesCount,_that.totalUsd,_that.totalVes);case _:
+return $default(_that.salesCount,_that.totalUsd,_that.totalVes,_that.totalBcvUsd);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +197,10 @@ return $default(_that.salesCount,_that.totalUsd,_that.totalVes);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int salesCount, @DecimalConverter()  Decimal totalUsd, @DecimalConverter()  Decimal totalVes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int salesCount, @DecimalConverter()  Decimal totalUsd, @DecimalConverter()  Decimal totalVes, @NullableDecimalConverter()  Decimal? totalBcvUsd)?  $default,) {final _that = this;
 switch (_that) {
 case _SalesSummaryDto() when $default != null:
-return $default(_that.salesCount,_that.totalUsd,_that.totalVes);case _:
+return $default(_that.salesCount,_that.totalUsd,_that.totalVes,_that.totalBcvUsd);case _:
   return null;
 
 }
@@ -211,12 +212,13 @@ return $default(_that.salesCount,_that.totalUsd,_that.totalVes);case _:
 @JsonSerializable()
 
 class _SalesSummaryDto extends SalesSummaryDto {
-  const _SalesSummaryDto({required this.salesCount, @DecimalConverter() required this.totalUsd, @DecimalConverter() required this.totalVes}): super._();
+  const _SalesSummaryDto({required this.salesCount, @DecimalConverter() required this.totalUsd, @DecimalConverter() required this.totalVes, @NullableDecimalConverter() this.totalBcvUsd}): super._();
   factory _SalesSummaryDto.fromJson(Map<String, dynamic> json) => _$SalesSummaryDtoFromJson(json);
 
 @override final  int salesCount;
 @override@DecimalConverter() final  Decimal totalUsd;
 @override@DecimalConverter() final  Decimal totalVes;
+@override@NullableDecimalConverter() final  Decimal? totalBcvUsd;
 
 /// Create a copy of SalesSummaryDto
 /// with the given fields replaced by the non-null parameter values.
@@ -231,16 +233,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SalesSummaryDto&&(identical(other.salesCount, salesCount) || other.salesCount == salesCount)&&(identical(other.totalUsd, totalUsd) || other.totalUsd == totalUsd)&&(identical(other.totalVes, totalVes) || other.totalVes == totalVes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SalesSummaryDto&&(identical(other.salesCount, salesCount) || other.salesCount == salesCount)&&(identical(other.totalUsd, totalUsd) || other.totalUsd == totalUsd)&&(identical(other.totalVes, totalVes) || other.totalVes == totalVes)&&(identical(other.totalBcvUsd, totalBcvUsd) || other.totalBcvUsd == totalBcvUsd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,salesCount,totalUsd,totalVes);
+int get hashCode => Object.hash(runtimeType,salesCount,totalUsd,totalVes,totalBcvUsd);
 
 @override
 String toString() {
-  return 'SalesSummaryDto(salesCount: $salesCount, totalUsd: $totalUsd, totalVes: $totalVes)';
+  return 'SalesSummaryDto(salesCount: $salesCount, totalUsd: $totalUsd, totalVes: $totalVes, totalBcvUsd: $totalBcvUsd)';
 }
 
 
@@ -251,7 +253,7 @@ abstract mixin class _$SalesSummaryDtoCopyWith<$Res> implements $SalesSummaryDto
   factory _$SalesSummaryDtoCopyWith(_SalesSummaryDto value, $Res Function(_SalesSummaryDto) _then) = __$SalesSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int salesCount,@DecimalConverter() Decimal totalUsd,@DecimalConverter() Decimal totalVes
+ int salesCount,@DecimalConverter() Decimal totalUsd,@DecimalConverter() Decimal totalVes,@NullableDecimalConverter() Decimal? totalBcvUsd
 });
 
 
@@ -268,12 +270,13 @@ class __$SalesSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of SalesSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? salesCount = null,Object? totalUsd = null,Object? totalVes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? salesCount = null,Object? totalUsd = null,Object? totalVes = null,Object? totalBcvUsd = freezed,}) {
   return _then(_SalesSummaryDto(
 salesCount: null == salesCount ? _self.salesCount : salesCount // ignore: cast_nullable_to_non_nullable
 as int,totalUsd: null == totalUsd ? _self.totalUsd : totalUsd // ignore: cast_nullable_to_non_nullable
 as Decimal,totalVes: null == totalVes ? _self.totalVes : totalVes // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,totalBcvUsd: freezed == totalBcvUsd ? _self.totalBcvUsd : totalBcvUsd // ignore: cast_nullable_to_non_nullable
+as Decimal?,
   ));
 }
 

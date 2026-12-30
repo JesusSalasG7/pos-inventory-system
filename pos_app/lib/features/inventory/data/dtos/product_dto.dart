@@ -51,6 +51,20 @@ abstract class ProductDto with _$ProductDto {
   }
 }
 
+/// Configuración global de inventario tal como la devuelve `inventory-settings/`.
+@freezed
+abstract class InventorySettingsDto with _$InventorySettingsDto {
+  const factory InventorySettingsDto({required String minimumStockMode}) = _InventorySettingsDto;
+
+  const InventorySettingsDto._();
+
+  factory InventorySettingsDto.fromJson(Map<String, dynamic> json) =>
+      _$InventorySettingsDtoFromJson(json);
+
+  InventorySettings toEntity() =>
+      InventorySettings(minimumStockMode: MinimumStockMode.fromApi(minimumStockMode));
+}
+
 /// Fila de `inventory/`: stock de un producto en una sucursal.
 @freezed
 abstract class BranchStockDto with _$BranchStockDto {
@@ -61,6 +75,8 @@ abstract class BranchStockDto with _$BranchStockDto {
     required String branch,
     @DecimalConverter() required Decimal currentStock,
     @DecimalConverter() required Decimal minimumStock,
+    @DecimalConverter() Decimal? manualMinimumStock,
+    @Default('MANUAL') String minimumStockSource,
   }) = _BranchStockDto;
 
   const BranchStockDto._();
@@ -73,6 +89,8 @@ abstract class BranchStockDto with _$BranchStockDto {
     branchCode: branch,
     currentStock: currentStock,
     minimumStock: minimumStock,
+    manualMinimumStock: manualMinimumStock ?? minimumStock,
+    minimumStockSource: MinimumStockSource.fromApi(minimumStockSource),
   );
 }
 

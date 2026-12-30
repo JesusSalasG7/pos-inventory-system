@@ -36,8 +36,9 @@ final class BranchPreferenceStorageProvider
 
   @$internal
   @override
-  $ProviderElement<BranchPreferenceStorage> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<BranchPreferenceStorage> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   BranchPreferenceStorage create(Ref ref) {
@@ -53,7 +54,8 @@ final class BranchPreferenceStorageProvider
   }
 }
 
-String _$branchPreferenceStorageHash() => r'c552d39403269776094de26063e6a622b1e51d7d';
+String _$branchPreferenceStorageHash() =>
+    r'c552d39403269776094de26063e6a622b1e51d7d';
 
 /// Orquesta el arranque de la sesión: tokens → usuario → sucursal activa.
 ///
@@ -69,7 +71,8 @@ final sessionControllerProvider = SessionControllerProvider._();
 /// El rol y la sucursal vienen de la cuenta; nunca se eligen en el login. La
 /// sucursal se resuelve igual que en el backend (`resolve_branch`): la asignada
 /// al usuario o, para un MANAGER con acceso a todas, la única activa o la que elija.
-final class SessionControllerProvider extends $NotifierProvider<SessionController, SessionState> {
+final class SessionControllerProvider
+    extends $NotifierProvider<SessionController, SessionState> {
   /// Orquesta el arranque de la sesión: tokens → usuario → sucursal activa.
   ///
   /// El rol y la sucursal vienen de la cuenta; nunca se eligen en el login. La
@@ -102,7 +105,7 @@ final class SessionControllerProvider extends $NotifierProvider<SessionControlle
   }
 }
 
-String _$sessionControllerHash() => r'd213145fee10d498e88bffafb075bf048e3afb5f';
+String _$sessionControllerHash() => r'2f94f160f7d789862d371f8b9e2780dfe52d9185';
 
 /// Orquesta el arranque de la sesión: tokens → usuario → sucursal activa.
 ///

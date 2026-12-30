@@ -34,7 +34,7 @@ def list_credits(
     due_before: date | None = None,
 ) -> QuerySet[Credit]:
     """Lista deudas con el cliente precargado, de la que vence antes a la que vence después."""
-    queryset = Credit.objects.select_related("customer")
+    queryset = Credit.objects.filter(cancelled_at__isnull=True).select_related("customer")
     if branch is not None:
         queryset = queryset.filter(branch_id=branch)
     if customer_id is not None:
@@ -56,9 +56,31 @@ def lock_pending_by_customer(customer_id: int, branch: str) -> list[Credit]:
     """
     return list(
         Credit.objects.select_for_update()
-        .filter(customer_id=customer_id, branch_id=branch, balance_usd__gt=0)
+        .filter(
+            customer_id=customer_id,
+            branch_id=branch,
+            balance_usd__gt=0,
+            cancelled_at__isnull=True,
+        )
         .order_by("due_date", "id")
     )
+
+
+def lock_by_sale(sale_id: int) -> Credit | None:
+    """Bloquea la deuda asociada a una venta, o None si la venta no fue a crédito."""
+    return Credit.objects.select_for_update().filter(sale_id=sale_id).first()
+
+
+def has_allocations(credit_id: int) -> bool:
+    """Indica si la deuda ya recibió algún abono."""
+    return CreditPaymentAllocation.objects.filter(credit_id=credit_id).exists()
+
+
+def mark_cancelled(credit: Credit, *, cancelled_at: datetime) -> Credit:
+    """Marca la deuda como anulada (solo si nunca recibió abonos)."""
+    credit.cancelled_at = cancelled_at
+    credit.save(update_fields=["cancelled_at", "updated_at"])
+    return credit
 
 
 def apply_payment(credit: Credit, amount_usd: Decimal, *, paid_at: datetime | None) -> None:

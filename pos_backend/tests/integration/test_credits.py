@@ -288,6 +288,7 @@ def test_cash_count_ignores_credit_and_adds_cash_payments(
     assert summary.credit_cash_usd == Decimal("2.00")
     assert summary.credit_cash_ves == Decimal("150.00")
     assert summary.credit_electronic_ves == Decimal("150.00")
+    assert summary.credit_electronic_bcv_usd == Decimal("1.00")
     # Fondo 20 + venta 4 + abono 2.
     assert summary.expected_cash_usd == Decimal("26.00")
     assert summary.expected_cash_ves == Decimal("150.00")

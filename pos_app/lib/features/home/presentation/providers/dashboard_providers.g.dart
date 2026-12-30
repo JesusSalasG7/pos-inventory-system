@@ -16,7 +16,12 @@ final todaySalesSummaryProvider = TodaySalesSummaryProvider._();
 /// Ventas de hoy (día de Caracas) en la sucursal activa.
 
 final class TodaySalesSummaryProvider
-    extends $FunctionalProvider<AsyncValue<SalesSummary>, SalesSummary, FutureOr<SalesSummary>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<SalesSummary>,
+          SalesSummary,
+          FutureOr<SalesSummary>
+        >
     with $FutureModifier<SalesSummary>, $FutureProvider<SalesSummary> {
   /// Ventas de hoy (día de Caracas) en la sucursal activa.
   TodaySalesSummaryProvider._()
@@ -35,8 +40,9 @@ final class TodaySalesSummaryProvider
 
   @$internal
   @override
-  $FutureProviderElement<SalesSummary> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<SalesSummary> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<SalesSummary> create(Ref ref) {
@@ -44,7 +50,7 @@ final class TodaySalesSummaryProvider
   }
 }
 
-String _$todaySalesSummaryHash() => r'25de333780f8ebc1c2688035eeefb5221b48dd66';
+String _$todaySalesSummaryHash() => r'0c3fe8bdd9b6909c026818dd79eea4ff0b15ea3c';
 
 /// Productos de la sucursal activa en o bajo su stock mínimo.
 
@@ -53,7 +59,8 @@ final lowStockCountProvider = LowStockCountProvider._();
 
 /// Productos de la sucursal activa en o bajo su stock mínimo.
 
-final class LowStockCountProvider extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
+final class LowStockCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
     with $FutureModifier<int>, $FutureProvider<int> {
   /// Productos de la sucursal activa en o bajo su stock mínimo.
   LowStockCountProvider._()
@@ -81,4 +88,4 @@ final class LowStockCountProvider extends $FunctionalProvider<AsyncValue<int>, i
   }
 }
 
-String _$lowStockCountHash() => r'71489fcd11633c12869f143ebc9a65a528f98d60';
+String _$lowStockCountHash() => r'0a85c630c695ddb72effacb002aadf4a7c9694e3';

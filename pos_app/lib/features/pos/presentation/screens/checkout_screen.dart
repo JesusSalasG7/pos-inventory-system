@@ -9,6 +9,7 @@ import 'package:pos_app/core/domain/enums.dart';
 import 'package:pos_app/core/errors/failure.dart';
 import 'package:pos_app/core/formatting/date_formatter.dart';
 import 'package:pos_app/core/l10n/strings.dart';
+import 'package:pos_app/core/network/api_exception.dart';
 import 'package:pos_app/core/theme/app_colors.dart';
 import 'package:pos_app/core/theme/app_radius.dart';
 import 'package:pos_app/core/theme/app_spacing.dart';
@@ -42,6 +43,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   late final TextEditingController _taxIdController;
   late final TextEditingController _nameController;
   String? _errorMessage;
+  bool _canQueueOffline = false;
 
   @override
   void initState() {
@@ -60,7 +62,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Future<void> _confirm() async {
     FocusScope.of(context).unfocus();
-    setState(() => _errorMessage = null);
+    setState(() {
+      _errorMessage = null;
+      _canQueueOffline = false;
+    });
     final messenger = ScaffoldMessenger.of(context);
     try {
       final receipt = await ref.read(checkoutControllerProvider.notifier).submit();
@@ -78,10 +83,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           final count = ids is List ? ids.length : 1;
           messenger.showSnackBar(SnackBar(content: Text(Strings.productsRemoved(count))));
         default:
-          // insufficient_stock ya marcó las líneas; payment_mismatch resalta el cuadre.
-          setState(() => _errorMessage = failure.message);
+          // En timeout no se ofrece autoencolar: la venta pudo llegar al servidor.
+          setState(() {
+            _canQueueOffline = failure.type == ApiErrorType.noConnection;
+            _errorMessage = failure.type == ApiErrorType.timeout
+                ? Strings.saleTimeoutCheckHistory
+                : failure.message;
+          });
       }
     }
+  }
+
+  Future<void> _queueOffline() async {
+    final messenger = ScaffoldMessenger.of(context);
+    await ref.read(checkoutControllerProvider.notifier).queueCurrentSale();
+    if (!mounted) return;
+    messenger.showSnackBar(const SnackBar(content: Text(Strings.saleQueuedOffline)));
+    context.pop();
   }
 
   @override
@@ -259,6 +277,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           if (errorMessage != null) ...[
             const SizedBox(height: AppSpacing.md),
             FormErrorBanner(errorMessage),
+            if (_canQueueOffline) ...[
+              const SizedBox(height: AppSpacing.sm),
+              PrimaryButton(
+                label: Strings.queueSaleButton,
+                icon: Icons.cloud_upload_outlined,
+                variant: ButtonVariant.outlined,
+                onPressed: _queueOffline,
+              ),
+            ],
           ],
         ],
       ),

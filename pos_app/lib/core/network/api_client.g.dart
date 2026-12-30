@@ -59,7 +59,8 @@ final dioProvider = DioProvider._();
 /// Cliente HTTP único de la app. Las pantallas nunca lo usan directamente:
 /// solo los datasources de cada feature.
 
-final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio> with $Provider<Dio> {
+final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
+    with $Provider<Dio> {
   /// Cliente HTTP único de la app. Las pantallas nunca lo usan directamente:
   /// solo los datasources de cada feature.
   DioProvider._()
@@ -78,7 +79,8 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio> with $Provide
 
   @$internal
   @override
-  $ProviderElement<Dio> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<Dio> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   Dio create(Ref ref) {
@@ -87,8 +89,11 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio> with $Provide
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(Dio value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<Dio>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Dio>(value),
+    );
   }
 }
 
-String _$dioHash() => r'473163d4fc967254fcb3436746d9cc891b792d73';
+String _$dioHash() => r'925b4175427a2452ec0c6fd13ff99647b917539a';

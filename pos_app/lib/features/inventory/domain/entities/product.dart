@@ -45,6 +45,21 @@ class Product {
       Object.hash(id, name, category, subcategory, unit, costPriceUsd, salePriceUsd, active);
 }
 
+/// Configuración global del stock mínimo en todo el negocio.
+@immutable
+class InventorySettings {
+  const InventorySettings({this.minimumStockMode = MinimumStockMode.manual});
+
+  final MinimumStockMode minimumStockMode;
+
+  @override
+  bool operator ==(Object other) =>
+      other is InventorySettings && other.minimumStockMode == minimumStockMode;
+
+  @override
+  int get hashCode => minimumStockMode.hashCode;
+}
+
 /// Existencias de un producto en una sucursal.
 @immutable
 class BranchStock {
@@ -54,13 +69,23 @@ class BranchStock {
     required this.branchCode,
     required this.currentStock,
     required this.minimumStock,
-  });
+    Decimal? manualMinimumStock,
+    this.minimumStockSource = MinimumStockSource.manual,
+  }) : manualMinimumStock = manualMinimumStock ?? minimumStock;
 
   final int productId;
   final String productName;
   final String branchCode;
   final Decimal currentStock;
+
+  /// Stock mínimo efectivo que dispara la alerta de reposición.
   final Decimal minimumStock;
+
+  /// Valor manual guardado en la sucursal (respaldo cuando no hay ventas en 30 días).
+  final Decimal manualMinimumStock;
+
+  /// De dónde proviene [minimumStock] (`manual`, `week` o `month`).
+  final MinimumStockSource minimumStockSource;
 }
 
 /// Producto con su stock en la sucursal activa. El backend los sirve por
@@ -71,13 +96,23 @@ class StockedProduct {
     required this.product,
     required this.currentStock,
     required this.minimumStock,
-  });
+    Decimal? manualMinimumStock,
+    this.minimumStockSource = MinimumStockSource.manual,
+  }) : manualMinimumStock = manualMinimumStock ?? minimumStock;
 
   final Product product;
 
   /// Cero si el producto no tiene fila de inventario en la sucursal.
   final Decimal currentStock;
+
+  /// Stock mínimo efectivo que dispara la alerta de reposición.
   final Decimal minimumStock;
+
+  /// Valor manual guardado en la sucursal (respaldo cuando no hay ventas en 30 días).
+  final Decimal manualMinimumStock;
+
+  /// De dónde proviene [minimumStock] (`manual`, `week` o `month`).
+  final MinimumStockSource minimumStockSource;
 }
 
 /// Categorías de los productos de una lista, sin repetir y por nombre: las

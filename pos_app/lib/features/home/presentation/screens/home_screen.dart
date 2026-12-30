@@ -27,6 +27,7 @@ import 'package:pos_app/features/credits/presentation/providers/credits_provider
 import 'package:pos_app/features/exchange_rate/presentation/providers/active_rate_provider.dart';
 import 'package:pos_app/features/exchange_rate/presentation/providers/rate_history_provider.dart';
 import 'package:pos_app/features/home/presentation/providers/dashboard_providers.dart';
+import 'package:pos_app/features/pos/presentation/providers/checkout_controller.dart';
 import 'package:pos_app/features/sales/domain/entities/sales_summary.dart';
 
 /// Inicio: saludo, ventas del día, estado de la caja, stock mínimo y tasa.
@@ -34,13 +35,14 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   Future<void> _refresh(WidgetRef ref) async {
+    refreshBcvRate(ref);
     ref
       ..invalidate(todaySalesSummaryProvider)
       ..invalidate(lowStockCountProvider)
-      ..invalidate(bcvRateProvider)
       ..invalidate(pendingCreditsProvider)
       ..invalidate(currentSessionProvider);
     await ref.read(activeRateProvider.notifier).refresh();
+    await ref.read(pendingSalesQueueProvider.notifier).flush();
   }
 
   @override
@@ -134,9 +136,9 @@ class _SalesTodayCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              // Los bolívares son los facturados (tasa de cada venta), no una conversión de hoy.
+              // Los dólares muestran el efectivo/crédito en USD más los Bs convertidos a tasa BCV.
               child: DualCurrencyText(
-                amountUsd: loaded.totalUsd,
+                amountUsd: loaded.totalBcvUsd ?? loaded.totalUsd,
                 amountVes: loaded.totalVes,
                 size: DualCurrencySize.large,
               ),
@@ -339,9 +341,11 @@ class _RateCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final activeRateEntry = ref.watch(activeExchangeRateProvider);
     final active = ref.watch(activeRateProvider);
     final bcv = ref.watch(bcvRateProvider);
     final activeRate = active.value;
+    final isStale = (activeRateEntry.value?.isStale ?? false) || (bcv.value?.isStale ?? false);
     final bcvText = bcv.hasValue
         ? MoneyFormatter.rate(bcv.requireValue.rate)
         : bcv.hasError
@@ -373,6 +377,13 @@ class _RateCard extends ConsumerWidget {
               ),
             ],
           ),
+          if (isStale) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              Strings.rateStaleNotice,
+              style: AppTypography.bodySmall.copyWith(color: AppColors.warning),
+            ),
+          ],
           if (!active.isLoading && activeRate == null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(

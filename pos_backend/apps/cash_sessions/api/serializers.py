@@ -53,6 +53,12 @@ class CashCountSummarySerializer(serializers.Serializer):
     credit_electronic_ves = serializers.DecimalField(max_digits=14, decimal_places=2)
     expected_cash_usd = serializers.DecimalField(max_digits=14, decimal_places=2)
     expected_cash_ves = serializers.DecimalField(max_digits=14, decimal_places=2)
+    electronic_sales_bcv_usd = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True
+    )
+    credit_electronic_bcv_usd = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True
+    )
 
 
 class PaymentTotalSerializer(serializers.Serializer):

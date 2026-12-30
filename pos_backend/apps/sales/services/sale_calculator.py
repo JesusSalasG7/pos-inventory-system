@@ -21,13 +21,14 @@ def calculate_line_subtotal_ves(
 ) -> Decimal:
     """Subtotal de una línea en VES.
 
-    Sin redondeo es el subtotal en USD convertido con la tasa. Con redondeo,
-    solo el precio unitario en VES se sube al bolívar entero; el subtotal es
-    cantidad × ese precio, sin volver a redondear hacia arriba: si el litro
-    queda en 797 Bs, medio litro son 398,50 Bs.
+    Sin redondeo es cantidad × precio unitario × tasa, redondeado a 2 decimales
+    (sin redondear antes el subtotal en USD). Con redondeo, solo el precio
+    unitario en VES se sube al bolívar entero; el subtotal es cantidad × ese
+    precio, sin volver a redondear hacia arriba: si el litro queda en 797 Bs,
+    medio litro son 398,50 Bs.
     """
     if not round_ves_up:
-        return usd_to_ves(calculate_line_subtotal(quantity, unit_price_usd), usd_to_ves_rate)
+        return usd_to_ves(quantity * unit_price_usd, usd_to_ves_rate)
     unit_price_ves = ceil_ves(unit_price_usd * usd_to_ves_rate)
     return quantize_money(quantity * unit_price_ves)
 
@@ -38,10 +39,10 @@ def calculate_totals(
     """Calcula los subtotales por línea y los totales en USD y VES.
 
     El total en USD es la suma de los subtotales ya redondeados, de modo que la
-    cabecera siempre coincide con sus líneas. El total en VES se obtiene del
-    total en USD con la tasa congelada de la venta; con `round_ves_up` es la
-    suma de los subtotales en VES, calculados con el precio unitario ya
-    redondeado hacia arriba. Los importes en USD no cambian con el redondeo.
+    cabecera siempre coincide con sus líneas. El total en VES es la suma de los
+    subtotales en VES de cada línea, con o sin `round_ves_up`, evitando el error
+    de redondear los USD a 2 decimales antes de convertir a bolívares. Los
+    importes en USD no cambian con el redondeo.
     """
     line_totals = tuple(
         LineTotal(
@@ -57,11 +58,7 @@ def calculate_totals(
         for line in lines
     )
     total_usd = quantize_money(sum((line.subtotal_usd for line in line_totals), Decimal("0")))
-    total_ves = (
-        quantize_money(sum((line.subtotal_ves for line in line_totals), Decimal("0")))
-        if round_ves_up
-        else usd_to_ves(total_usd, usd_to_ves_rate)
-    )
+    total_ves = quantize_money(sum((line.subtotal_ves for line in line_totals), Decimal("0")))
     return SaleTotals(lines=line_totals, total_usd=total_usd, total_ves=total_ves)
 
 

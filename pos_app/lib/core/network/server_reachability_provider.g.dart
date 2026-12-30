@@ -18,7 +18,8 @@ final serverOfflineProvider = ServerOfflineProvider._();
 /// Indica si la última petición no pudo llegar al servidor.
 ///
 /// Lo actualiza `ErrorInterceptor`; `OfflineBanner` lo muestra.
-final class ServerOfflineProvider extends $NotifierProvider<ServerOffline, bool> {
+final class ServerOfflineProvider
+    extends $NotifierProvider<ServerOffline, bool> {
   /// Indica si la última petición no pudo llegar al servidor.
   ///
   /// Lo actualiza `ErrorInterceptor`; `OfflineBanner` lo muestra.
@@ -42,7 +43,10 @@ final class ServerOfflineProvider extends $NotifierProvider<ServerOffline, bool>
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
   }
 }
 
@@ -59,7 +63,13 @@ abstract class _$ServerOffline extends $Notifier<bool> {
   void runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
-        ref.element as $ClassProviderElement<AnyNotifier<bool, bool>, bool, Object?, Object?>;
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }

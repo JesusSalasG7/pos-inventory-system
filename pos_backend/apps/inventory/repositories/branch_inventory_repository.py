@@ -26,6 +26,20 @@ def list_low_stock(branch: str) -> QuerySet[BranchInventory]:
     )
 
 
+def list_active_by_branch(branch: str) -> QuerySet[BranchInventory]:
+    """Lista el inventario de los productos activos de la sucursal."""
+    return list_by_branch(branch).filter(product__active=True)
+
+
+def list_by_ids(inventory_ids: Iterable[int]) -> QuerySet[BranchInventory]:
+    """Lista filas concretas de inventario con su producto precargado y orden estable."""
+    return (
+        BranchInventory.objects.filter(pk__in=list(inventory_ids))
+        .select_related("product")
+        .order_by("product__name", "id")
+    )
+
+
 def list_product_stock(
     branch: str, *, category_id: int | None = None, subcategory_id: int | None = None
 ) -> list[dict[str, Any]]:

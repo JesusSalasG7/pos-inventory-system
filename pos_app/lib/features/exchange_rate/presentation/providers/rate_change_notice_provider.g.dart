@@ -13,7 +13,12 @@ part of 'rate_change_notice_provider.dart';
 final rateNoticeStorageProvider = RateNoticeStorageProvider._();
 
 final class RateNoticeStorageProvider
-    extends $FunctionalProvider<RateNoticeStorage, RateNoticeStorage, RateNoticeStorage>
+    extends
+        $FunctionalProvider<
+          RateNoticeStorage,
+          RateNoticeStorage,
+          RateNoticeStorage
+        >
     with $Provider<RateNoticeStorage> {
   RateNoticeStorageProvider._()
     : super(
@@ -31,8 +36,9 @@ final class RateNoticeStorageProvider
 
   @$internal
   @override
-  $ProviderElement<RateNoticeStorage> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<RateNoticeStorage> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   RateNoticeStorage create(Ref ref) {
@@ -54,7 +60,8 @@ String _$rateNoticeStorageHash() => r'b79dfd16e43671070a30074a6bdb44cae9589fa6';
 /// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
 
 @ProviderFor(RateChangeNoticeController)
-final rateChangeNoticeControllerProvider = RateChangeNoticeControllerProvider._();
+final rateChangeNoticeControllerProvider =
+    RateChangeNoticeControllerProvider._();
 
 /// Detecta los cambios de tasa comparando la activa con la última vista en el
 /// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
@@ -89,12 +96,14 @@ final class RateChangeNoticeControllerProvider
   }
 }
 
-String _$rateChangeNoticeControllerHash() => r'81bd43cb14f170c6b655d46759f189a2a26f78ff';
+String _$rateChangeNoticeControllerHash() =>
+    r'da1436eb301f01189d119557601201d5882bbf0e';
 
 /// Detecta los cambios de tasa comparando la activa con la última vista en el
 /// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
 
-abstract class _$RateChangeNoticeController extends $Notifier<RateChangeNotice?> {
+abstract class _$RateChangeNoticeController
+    extends $Notifier<RateChangeNotice?> {
   RateChangeNotice? build();
   @$mustCallSuper
   @override

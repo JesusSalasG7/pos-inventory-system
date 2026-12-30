@@ -6,8 +6,10 @@ import 'package:pos_app/core/network/server_reachability_provider.dart';
 import 'package:pos_app/core/theme/app_colors.dart';
 import 'package:pos_app/core/theme/app_spacing.dart';
 import 'package:pos_app/core/theme/app_typography.dart';
+import 'package:pos_app/features/pos/presentation/providers/checkout_controller.dart';
 
-/// Franja de aviso que aparece cuando la última petición no llegó al servidor.
+/// Franja de aviso que aparece cuando la última petición no llegó al servidor
+/// o cuando hay ventas guardadas en la cola local pendientes por enviar.
 class OfflineBanner extends ConsumerWidget {
   const OfflineBanner({this.onRetry, super.key});
 
@@ -16,21 +18,33 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(serverOfflineProvider);
+    final pendingCount = ref.watch(pendingSalesQueueProvider.select((queue) => queue.length));
+    final visible = offline || pendingCount > 0;
     return AnimatedSize(
       duration: const Duration(milliseconds: 200),
       alignment: Alignment.topCenter,
-      child: offline ? _OfflineBar(onRetry: onRetry) : const SizedBox(width: double.infinity),
+      child: visible
+          ? _OfflineBar(offline: offline, pendingCount: pendingCount, onRetry: onRetry)
+          : const SizedBox(width: double.infinity),
     );
   }
 }
 
 class _OfflineBar extends StatelessWidget {
-  const _OfflineBar({this.onRetry});
+  const _OfflineBar({required this.offline, required this.pendingCount, this.onRetry});
 
+  final bool offline;
+  final int pendingCount;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final message = switch ((offline, pendingCount > 0)) {
+      (true, true) => '${Strings.offlineBanner} · ${Strings.pendingSalesQueue(pendingCount)}',
+      (true, false) => Strings.offlineBanner,
+      (false, true) => Strings.pendingSalesQueue(pendingCount),
+      (false, false) => '',
+    };
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -40,11 +54,15 @@ class _OfflineBar extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
         child: Row(
           children: [
-            const Icon(Icons.wifi_off_rounded, color: AppColors.warning, size: 20),
+            Icon(
+              offline ? Icons.wifi_off_rounded : Icons.cloud_upload_outlined,
+              color: AppColors.warning,
+              size: 20,
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
-                Strings.offlineBanner,
+                message,
                 style: AppTypography.label.copyWith(fontSize: 13, color: AppColors.warning),
               ),
             ),

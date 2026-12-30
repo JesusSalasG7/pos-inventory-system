@@ -19,7 +19,11 @@ final customersProvider = CustomersFamily._();
 
 final class CustomersProvider
     extends
-        $FunctionalProvider<AsyncValue<List<Customer>>, List<Customer>, FutureOr<List<Customer>>>
+        $FunctionalProvider<
+          AsyncValue<List<Customer>>,
+          List<Customer>,
+          FutureOr<List<Customer>>
+        >
     with $FutureModifier<List<Customer>>, $FutureProvider<List<Customer>> {
   /// Clientes con lo que deben en la tienda activa. Con `withDebt` solo los
   /// que deben; con `onlyActive`, solo a los que se les puede vender a crédito.
@@ -46,12 +50,14 @@ final class CustomersProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<Customer>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<List<Customer>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<Customer>> create(Ref ref) {
-    final argument = this.argument as ({String search, bool withDebt, bool onlyActive});
+    final argument =
+        this.argument as ({String search, bool withDebt, bool onlyActive});
     return customers(
       ref,
       search: argument.search,
@@ -94,11 +100,14 @@ final class CustomersFamily extends $Family
   /// Clientes con lo que deben en la tienda activa. Con `withDebt` solo los
   /// que deben; con `onlyActive`, solo a los que se les puede vender a crédito.
 
-  CustomersProvider call({String search = '', bool withDebt = false, bool onlyActive = false}) =>
-      CustomersProvider._(
-        argument: (search: search, withDebt: withDebt, onlyActive: onlyActive),
-        from: this,
-      );
+  CustomersProvider call({
+    String search = '',
+    bool withDebt = false,
+    bool onlyActive = false,
+  }) => CustomersProvider._(
+    argument: (search: search, withDebt: withDebt, onlyActive: onlyActive),
+    from: this,
+  );
 
   @override
   String toString() => r'customersProvider';
@@ -112,17 +121,20 @@ final customerProvider = CustomerFamily._();
 /// Un cliente con su saldo en la tienda activa y la tasa del BCV del día.
 
 final class CustomerProvider
-    extends $FunctionalProvider<AsyncValue<Customer>, Customer, FutureOr<Customer>>
+    extends
+        $FunctionalProvider<AsyncValue<Customer>, Customer, FutureOr<Customer>>
     with $FutureModifier<Customer>, $FutureProvider<Customer> {
   /// Un cliente con su saldo en la tienda activa y la tasa del BCV del día.
-  CustomerProvider._({required CustomerFamily super.from, required int super.argument})
-    : super(
-        retry: null,
-        name: r'customerProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  CustomerProvider._({
+    required CustomerFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'customerProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$customerHash();
@@ -160,7 +172,8 @@ String _$customerHash() => r'7c61e372347c6c93affd3d5d154b4d17cee9269d';
 
 /// Un cliente con su saldo en la tienda activa y la tasa del BCV del día.
 
-final class CustomerFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Customer>, int> {
+final class CustomerFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Customer>, int> {
   CustomerFamily._()
     : super(
         retry: null,
@@ -172,7 +185,8 @@ final class CustomerFamily extends $Family with $FunctionalFamilyOverride<Future
 
   /// Un cliente con su saldo en la tienda activa y la tasa del BCV del día.
 
-  CustomerProvider call(int customerId) => CustomerProvider._(argument: customerId, from: this);
+  CustomerProvider call(int customerId) =>
+      CustomerProvider._(argument: customerId, from: this);
 
   @override
   String toString() => r'customerProvider';
@@ -186,7 +200,12 @@ final customerCreditsProvider = CustomerCreditsFamily._();
 /// Compras a crédito de un cliente en la tienda activa, pendientes o pagadas.
 
 final class CustomerCreditsProvider
-    extends $FunctionalProvider<AsyncValue<List<Credit>>, List<Credit>, FutureOr<List<Credit>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Credit>>,
+          List<Credit>,
+          FutureOr<List<Credit>>
+        >
     with $FutureModifier<List<Credit>>, $FutureProvider<List<Credit>> {
   /// Compras a crédito de un cliente en la tienda activa, pendientes o pagadas.
   CustomerCreditsProvider._({
@@ -212,8 +231,9 @@ final class CustomerCreditsProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<Credit>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<List<Credit>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<Credit>> create(Ref ref) {
@@ -237,7 +257,8 @@ String _$customerCreditsHash() => r'b50811329f03ce0b92dc7e02a2e27f8891fb8cb1';
 /// Compras a crédito de un cliente en la tienda activa, pendientes o pagadas.
 
 final class CustomerCreditsFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<List<Credit>>, (int, CreditStatus)> {
+    with
+        $FunctionalFamilyOverride<FutureOr<List<Credit>>, (int, CreditStatus)> {
   CustomerCreditsFamily._()
     : super(
         retry: null,
@@ -270,7 +291,9 @@ final class CustomerPaymentsProvider
           List<CreditPayment>,
           FutureOr<List<CreditPayment>>
         >
-    with $FutureModifier<List<CreditPayment>>, $FutureProvider<List<CreditPayment>> {
+    with
+        $FutureModifier<List<CreditPayment>>,
+        $FutureProvider<List<CreditPayment>> {
   /// Abonos de un cliente en la tienda activa, del más reciente al más antiguo.
   CustomerPaymentsProvider._({
     required CustomerPaymentsFamily super.from,
@@ -295,8 +318,9 @@ final class CustomerPaymentsProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<CreditPayment>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<List<CreditPayment>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<CreditPayment>> create(Ref ref) {
@@ -349,7 +373,12 @@ final pendingCreditsProvider = PendingCreditsProvider._();
 /// del teléfono y se arma la tarjeta de Inicio.
 
 final class PendingCreditsProvider
-    extends $FunctionalProvider<AsyncValue<List<Credit>>, List<Credit>, FutureOr<List<Credit>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Credit>>,
+          List<Credit>,
+          FutureOr<List<Credit>>
+        >
     with $FutureModifier<List<Credit>>, $FutureProvider<List<Credit>> {
   /// Deudas con saldo de la tienda activa. Con ellas se programan los avisos
   /// del teléfono y se arma la tarjeta de Inicio.
@@ -369,8 +398,9 @@ final class PendingCreditsProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<Credit>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<List<Credit>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<Credit>> create(Ref ref) {
@@ -396,7 +426,8 @@ final creditsControllerProvider = CreditsControllerProvider._();
 /// `keepAlive`: ninguna pantalla lo escucha, solo lo leen al guardar. Si se
 /// destruyera solo, lo haría a mitad de la petición y la pantalla quedaría
 /// esperando para siempre aunque el backend ya hubiera guardado.
-final class CreditsControllerProvider extends $NotifierProvider<CreditsController, void> {
+final class CreditsControllerProvider
+    extends $NotifierProvider<CreditsController, void> {
   /// Altas, cambios y abonos de clientes. Tras cada operación invalida lo que
   /// depende de ella (saldos, listas, avisos y la caja donde entró el abono).
   ///
@@ -423,7 +454,10 @@ final class CreditsControllerProvider extends $NotifierProvider<CreditsControlle
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(void value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<void>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
   }
 }
 
@@ -443,7 +477,13 @@ abstract class _$CreditsController extends $Notifier<void> {
   void runBuild() {
     final ref = this.ref as $Ref<void, void>;
     final element =
-        ref.element as $ClassProviderElement<AnyNotifier<void, void>, void, Object?, Object?>;
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }

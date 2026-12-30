@@ -44,7 +44,8 @@ final class CheckoutControllerProvider
   }
 }
 
-String _$checkoutControllerHash() => r'0cc4542c8122f252b98fc71113d7fedfe39192c7';
+String _$checkoutControllerHash() =>
+    r'68e4296a509566c1a4fefd550d3a1f9b70c64ed9';
 
 /// Líneas de pago del cobro y envío de la venta.
 

@@ -15,12 +15,14 @@ Future<SalesSummary> todaySalesSummary(Ref ref) async {
   if (branch == null) {
     return SalesSummary(salesCount: 0, totalUsd: Decimal.zero, totalVes: Decimal.zero);
   }
-  return ref
+  final summary = await ref
       .watch(salesRepositoryProvider)
       .fetchSummary(
         branchCode: branch.code,
         dateFrom: DateFormatter.startOfCaracasDay(DateTime.now()),
       );
+  ref.keepAlive();
+  return summary;
 }
 
 /// Productos de la sucursal activa en o bajo su stock mínimo.
@@ -28,5 +30,9 @@ Future<SalesSummary> todaySalesSummary(Ref ref) async {
 Future<int> lowStockCount(Ref ref) async {
   final branch = ref.watch(activeBranchProvider);
   if (branch == null) return 0;
-  return ref.watch(inventoryRepositoryProvider).fetchLowStockCount(branchCode: branch.code);
+  final count = await ref
+      .watch(inventoryRepositoryProvider)
+      .fetchLowStockCount(branchCode: branch.code);
+  ref.keepAlive();
+  return count;
 }

@@ -62,8 +62,8 @@ class ExchangeRateScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text(Strings.exchangeRateTitle)),
       body: RefreshIndicator(
         onRefresh: () async {
+          refreshBcvRate(ref);
           ref
-            ..invalidate(bcvRateProvider)
             ..invalidate(rateHistoryProvider)
             ..invalidate(pricingSettingsControllerProvider);
           await ref.read(activeExchangeRateProvider.notifier).refresh();
@@ -98,6 +98,13 @@ class ExchangeRateScreen extends ConsumerWidget {
                             Strings.rateDayLine(rate.source, DateFormatter.calendarDate(rate.day)),
                             style: AppTypography.bodySmall,
                           ),
+                          if (rate.isStale) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              Strings.rateStaleNotice,
+                              style: AppTypography.bodySmall.copyWith(color: AppColors.warning),
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             usesOwnRate ? Strings.ownRateNote : Strings.autoRateNote,
@@ -326,6 +333,13 @@ class _BcvContent extends ConsumerWidget {
             Strings.bcvUpdatedAt(DateFormatter.date(value.updatedAt)),
             style: AppTypography.bodySmall,
           ),
+          if (value.isStale) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              Strings.rateStaleNotice,
+              style: AppTypography.bodySmall.copyWith(color: AppColors.warning),
+            ),
+          ],
           if (active != null)
             Text(
               Strings.rateDifference(

@@ -74,6 +74,8 @@ class CashCountSummary {
     required this.creditElectronicVes,
     required this.expectedCashUsd,
     required this.expectedCashVes,
+    this.electronicSalesBcvUsd,
+    this.creditElectronicBcvUsd,
   });
 
   final Decimal openingFloat;
@@ -83,6 +85,9 @@ class CashCountSummary {
   /// Punto de venta y pago móvil: informativos, no son efectivo en gaveta.
   final Decimal electronicSalesUsd;
   final Decimal electronicSalesVes;
+
+  /// Equivalente en USD de los pagos electrónicos en Bs calculado a tasa BCV.
+  final Decimal? electronicSalesBcvUsd;
   final Decimal expensesUsd;
   final Decimal expensesVes;
 
@@ -92,6 +97,9 @@ class CashCountSummary {
 
   /// Abonos por punto o pago móvil: informativos, como los electrónicos.
   final Decimal creditElectronicVes;
+
+  /// Equivalente en USD de los abonos electrónicos en Bs calculado a tasa BCV.
+  final Decimal? creditElectronicBcvUsd;
   final Decimal expectedCashUsd;
   final Decimal expectedCashVes;
 }

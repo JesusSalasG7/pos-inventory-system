@@ -6,6 +6,7 @@ import 'package:pos_app/app/router/route_names.dart';
 import 'package:pos_app/core/config/env.dart';
 import 'package:pos_app/core/errors/failure.dart';
 import 'package:pos_app/core/l10n/strings.dart';
+import 'package:pos_app/core/network/api_client.dart';
 import 'package:pos_app/core/theme/app_colors.dart';
 import 'package:pos_app/core/theme/app_spacing.dart';
 import 'package:pos_app/core/theme/app_typography.dart';
@@ -132,7 +133,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             if (kDebugMode) ...[
               const SizedBox(height: AppSpacing.xl),
               Text(
-                Strings.serverAddress(Env.apiBaseUrl),
+                Strings.serverAddress(
+                  Env.normalizeBaseUrl(
+                    ref
+                        .watch(dioProvider)
+                        .options
+                        .baseUrl
+                        .replaceFirst(RegExp('${RegExp.escape(Env.apiPrefix)}\$'), ''),
+                  ),
+                ),
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
               ),

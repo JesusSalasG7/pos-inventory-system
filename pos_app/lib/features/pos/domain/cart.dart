@@ -1,6 +1,5 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
-import 'package:pos_app/core/currency/currency_converter.dart';
 import 'package:pos_app/core/currency/money.dart';
 import 'package:pos_app/core/currency/ves_pricing.dart';
 import 'package:pos_app/features/credits/domain/entities/customer.dart';
@@ -72,11 +71,10 @@ class Cart {
   Decimal get totalUsd =>
       quantizeMoney(items.fold(Decimal.zero, (sum, item) => sum + item.subtotalUsd));
 
-  /// Total en VES. Con el redondeo activo es la suma de los subtotales ya
-  /// redondeados, igual que el backend; sin él, el total en USD convertido.
-  Decimal totalVes(Decimal rate, {required bool roundUp}) => roundUp
-      ? items.fold(Decimal.zero, (sum, item) => sum + item.subtotalVes(rate, roundUp: true))
-      : CurrencyConverter.usdToVes(totalUsd, rate);
+  /// Total en VES: suma de los subtotales en VES de cada línea, igual que el backend.
+  Decimal totalVes(Decimal rate, {required bool roundUp}) => quantizeMoney(
+    items.fold(Decimal.zero, (sum, item) => sum + item.subtotalVes(rate, roundUp: roundUp)),
+  );
 
   bool get hasStockIssues => items.any((item) => item.exceedsStock);
 

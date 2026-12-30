@@ -19,13 +19,25 @@ import 'package:share_plus/share_plus.dart';
 /// congelada. Sirve para la venta recién registrada y, con `isHistory`, para
 /// consultar una venta pasada.
 class SaleReceiptScreen extends StatelessWidget {
-  const SaleReceiptScreen({required this.receipt, this.isHistory = false, super.key});
+  const SaleReceiptScreen({
+    required this.receipt,
+    this.isHistory = false,
+    this.onDelete,
+    this.isDeleting = false,
+    super.key,
+  });
 
   final SaleReceipt receipt;
 
   /// Venta consultada desde el historial: se vuelve atrás con normalidad y no
   /// se ofrece empezar otra venta.
   final bool isHistory;
+
+  /// Acción opcional para eliminar la venta (solo ventas del día actual).
+  final Future<void> Function()? onDelete;
+
+  /// `true` mientras se procesa la eliminación de la venta.
+  final bool isDeleting;
 
   @override
   Widget build(BuildContext context) {
@@ -65,9 +77,21 @@ class SaleReceiptScreen extends StatelessWidget {
                 label: Strings.share,
                 icon: Icons.share_rounded,
                 variant: ButtonVariant.outlined,
-                onPressed: () =>
-                    SharePlus.instance.share(ShareParams(text: buildReceiptText(receipt))),
+                onPressed: isDeleting
+                    ? null
+                    : () => SharePlus.instance.share(ShareParams(text: buildReceiptText(receipt))),
               ),
+              if (isHistory && onDelete != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                PrimaryButton(
+                  label: Strings.deleteSale,
+                  icon: Icons.delete_outline_rounded,
+                  tone: ButtonTone.danger,
+                  variant: ButtonVariant.outlined,
+                  isLoading: isDeleting,
+                  onPressed: onDelete,
+                ),
+              ],
             ],
           ),
         ),

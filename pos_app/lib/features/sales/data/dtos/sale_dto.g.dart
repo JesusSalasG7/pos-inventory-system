@@ -6,39 +6,49 @@ part of 'sale_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_SaleDetailDto _$SaleDetailDtoFromJson(Map<String, dynamic> json) => _SaleDetailDto(
-  id: (json['id'] as num).toInt(),
-  product: (json['product'] as num).toInt(),
-  quantity: const DecimalConverter().fromJson(json['quantity'] as String),
-  unitPriceUsd: const DecimalConverter().fromJson(json['unit_price_usd'] as String),
-  subtotalUsd: const DecimalConverter().fromJson(json['subtotal_usd'] as String),
-  subtotalVes: const DecimalConverter().fromJson(json['subtotal_ves'] as String),
-);
+_SaleDetailDto _$SaleDetailDtoFromJson(Map<String, dynamic> json) =>
+    _SaleDetailDto(
+      id: (json['id'] as num).toInt(),
+      product: (json['product'] as num).toInt(),
+      quantity: const DecimalConverter().fromJson(json['quantity'] as String),
+      unitPriceUsd: const DecimalConverter().fromJson(
+        json['unit_price_usd'] as String,
+      ),
+      subtotalUsd: const DecimalConverter().fromJson(
+        json['subtotal_usd'] as String,
+      ),
+      subtotalVes: const DecimalConverter().fromJson(
+        json['subtotal_ves'] as String,
+      ),
+    );
 
-Map<String, dynamic> _$SaleDetailDtoToJson(_SaleDetailDto instance) => <String, dynamic>{
-  'id': instance.id,
-  'product': instance.product,
-  'quantity': const DecimalConverter().toJson(instance.quantity),
-  'unit_price_usd': const DecimalConverter().toJson(instance.unitPriceUsd),
-  'subtotal_usd': const DecimalConverter().toJson(instance.subtotalUsd),
-  'subtotal_ves': const DecimalConverter().toJson(instance.subtotalVes),
-};
+Map<String, dynamic> _$SaleDetailDtoToJson(_SaleDetailDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'product': instance.product,
+      'quantity': const DecimalConverter().toJson(instance.quantity),
+      'unit_price_usd': const DecimalConverter().toJson(instance.unitPriceUsd),
+      'subtotal_usd': const DecimalConverter().toJson(instance.subtotalUsd),
+      'subtotal_ves': const DecimalConverter().toJson(instance.subtotalVes),
+    };
 
-_SalePaymentDto _$SalePaymentDtoFromJson(Map<String, dynamic> json) => _SalePaymentDto(
-  id: (json['id'] as num).toInt(),
-  method: json['method'] as String,
-  currency: json['currency'] as String,
-  amount: const DecimalConverter().fromJson(json['amount'] as String),
-  approvalReference: json['approval_reference'] as String? ?? '',
-);
+_SalePaymentDto _$SalePaymentDtoFromJson(Map<String, dynamic> json) =>
+    _SalePaymentDto(
+      id: (json['id'] as num).toInt(),
+      method: json['method'] as String,
+      currency: json['currency'] as String,
+      amount: const DecimalConverter().fromJson(json['amount'] as String),
+      approvalReference: json['approval_reference'] as String? ?? '',
+    );
 
-Map<String, dynamic> _$SalePaymentDtoToJson(_SalePaymentDto instance) => <String, dynamic>{
-  'id': instance.id,
-  'method': instance.method,
-  'currency': instance.currency,
-  'amount': const DecimalConverter().toJson(instance.amount),
-  'approval_reference': instance.approvalReference,
-};
+Map<String, dynamic> _$SalePaymentDtoToJson(_SalePaymentDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'method': instance.method,
+      'currency': instance.currency,
+      'amount': const DecimalConverter().toJson(instance.amount),
+      'approval_reference': instance.approvalReference,
+    };
 
 _SaleDto _$SaleDtoFromJson(Map<String, dynamic> json) => _SaleDto(
   id: (json['id'] as num).toInt(),
@@ -68,7 +78,9 @@ Map<String, dynamic> _$SaleDtoToJson(_SaleDto instance) => <String, dynamic>{
   'cash_session': instance.cashSession,
   'user': instance.user,
   'branch': instance.branch,
-  'exchange_rate_at_invoice': const DecimalConverter().toJson(instance.exchangeRateAtInvoice),
+  'exchange_rate_at_invoice': const DecimalConverter().toJson(
+    instance.exchangeRateAtInvoice,
+  ),
   'total_usd': const DecimalConverter().toJson(instance.totalUsd),
   'total_ves': const DecimalConverter().toJson(instance.totalVes),
   'created_at': instance.createdAt.toIso8601String(),

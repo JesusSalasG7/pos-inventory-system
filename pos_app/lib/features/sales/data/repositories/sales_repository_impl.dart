@@ -56,4 +56,16 @@ class SalesRepositoryImpl implements SalesRepository {
   Future<Sale> createSale(NewSale sale) {
     return Failure.guard(() async => (await _remote.createSale(sale)).toEntity());
   }
+
+  /// Reenvía una venta previamente encolada sin conexión con su clave de idempotencia.
+  Future<Sale> sendQueuedSale(Map<String, dynamic> body, {required String idempotencyKey}) {
+    return Failure.guard(
+      () async => (await _remote.sendSaleBody(body, idempotencyKey: idempotencyKey)).toEntity(),
+    );
+  }
+
+  @override
+  Future<void> deleteSale(int saleId) {
+    return Failure.guard(() => _remote.deleteSale(saleId));
+  }
 }

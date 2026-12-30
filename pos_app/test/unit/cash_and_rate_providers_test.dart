@@ -4,6 +4,7 @@ import 'package:pos_app/core/domain/enums.dart';
 import 'package:pos_app/core/errors/failure.dart';
 import 'package:pos_app/core/formatting/date_formatter.dart';
 import 'package:pos_app/core/storage/branch_preference_storage.dart';
+import 'package:pos_app/core/storage/rate_notice_storage.dart';
 import 'package:pos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:pos_app/features/cash_session/presentation/providers/current_session_provider.dart';
 import 'package:pos_app/features/exchange_rate/domain/entities/exchange_rate.dart';
@@ -87,6 +88,64 @@ void main() {
       rates.bcv = BcvRate(rate: dec('870.10'), updatedAt: DateTime.utc(2026, 10, 6));
       container.invalidate(bcvRateProvider);
       expect((await container.read(bcvRateProvider.future)).rate, dec('870.10'));
+    });
+
+    test('reutiliza la tasa activa dentro del TTL sin repetir consultas', () async {
+      final container = await readyContainer();
+
+      final first = await container.read(activeExchangeRateProvider.future);
+      expect(first!.isStale, isFalse);
+      expect(rates.activeCalls, 1);
+
+      await container.read(activeExchangeRateProvider.notifier).refreshIfStale();
+      expect(rates.activeCalls, 1);
+
+      await container.read(activeExchangeRateProvider.notifier).refresh();
+      expect(rates.activeCalls, 2);
+    });
+
+    test('sin conexión devuelve la última tasa guardada marcada como desactualizada', () async {
+      final storage = InMemoryRateNoticeStorage()
+        ..cachedActiveRate = (
+          rate: ExchangeRate(
+            id: 5,
+            rate: dec('855.25'),
+            source: RateSource.bcv,
+            effectiveDate: DateTime(2026, 10, 5),
+            createdAt: DateTime.utc(2026, 10, 5, 12),
+          ),
+          fetchedAt: DateTime.now().toUtc().subtract(
+            ActiveExchangeRate.cacheTtl + const Duration(minutes: 5),
+          ),
+        )
+        ..cachedBcvRate = (
+          rate: BcvRate(rate: dec('855.25'), updatedAt: DateTime.utc(2026, 10, 5)),
+          fetchedAt: DateTime.now().toUtc().subtract(bcvRateCacheTtl + const Duration(minutes: 5)),
+        );
+      rates
+        ..activeFailure = offline
+        ..bcvFailure = offline;
+
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: sessionOverrides(
+          auth: FakeAuthRepository(user: manager(), hasSession: true),
+          branches: branches,
+          preference: InMemoryBranchPreferenceStorage('VILLA_LIBERTAD'),
+          rates: rates,
+          rateNotice: storage,
+        ),
+      );
+      addTearDown(container.dispose);
+      await settledSession(container);
+
+      final active = await container.read(activeExchangeRateProvider.future);
+      expect(active!.rate, dec('855.25'));
+      expect(active.isStale, isTrue);
+
+      final bcv = await container.read(bcvRateProvider.future);
+      expect(bcv.rate, dec('855.25'));
+      expect(bcv.isStale, isTrue);
     });
   });
 

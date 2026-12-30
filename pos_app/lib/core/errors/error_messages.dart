@@ -79,6 +79,10 @@ abstract final class ErrorMessages {
     'invalid_payment': 'Uno de los pagos no es válido.',
     'empty_sale': 'La venta debe tener al menos un producto.',
     'sale_not_found': 'La venta no existe.',
+    'sale_already_cancelled': 'La venta ya fue eliminada.',
+    'sale_not_from_today': 'Solo se pueden eliminar ventas del día actual.',
+    'sale_credit_has_payments':
+        'No se puede eliminar una venta a crédito que ya tiene abonos registrados.',
     // Clientes y créditos.
     'customer_required': 'Para vender a crédito hay que elegir el cliente.',
     'customer_not_found': 'El cliente no existe.',

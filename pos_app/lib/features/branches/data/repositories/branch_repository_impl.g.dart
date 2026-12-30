@@ -13,7 +13,12 @@ part of 'branch_repository_impl.dart';
 final branchRepositoryProvider = BranchRepositoryProvider._();
 
 final class BranchRepositoryProvider
-    extends $FunctionalProvider<BranchRepository, BranchRepository, BranchRepository>
+    extends
+        $FunctionalProvider<
+          BranchRepository,
+          BranchRepository,
+          BranchRepository
+        >
     with $Provider<BranchRepository> {
   BranchRepositoryProvider._()
     : super(

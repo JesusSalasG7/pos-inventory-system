@@ -1,6 +1,7 @@
 """Vistas de catálogo, inventario y Kardex. Sin lógica de negocio ni ORM."""
 
 from django.db.models import QuerySet
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -19,22 +20,29 @@ from apps.inventory.api.serializers import (
     CategoryUpdateSerializer,
     InventoryMovementCreateSerializer,
     InventoryMovementSerializer,
+    InventorySettingsSerializer,
     MinimumStockSerializer,
     ProductListQuerySerializer,
     ProductSerializer,
+    PurchaseInvoiceCreateSerializer,
+    PurchaseInvoiceSerializer,
     SubcategoryCreateSerializer,
     SubcategoryListQuerySerializer,
     SubcategorySerializer,
     SubcategoryUpdateSerializer,
 )
+from apps.inventory.domain.dtos import CreatePurchaseInvoiceInput, PurchaseInvoiceItemInput
 from apps.inventory.models import InventoryMovement
 from apps.inventory.services import (
     category_service,
+    inventory_settings_service,
     product_service,
+    purchase_invoice_service,
     stock_service,
     subcategory_service,
 )
-from core.branch_scope import resolve_branch
+from core.branch_scope import can_access_branch, resolve_branch
+from core.exceptions import BranchAccessDeniedError
 from core.permissions import HasBranchAccess, IsManager, IsSupervisorOrManager
 from core.query_params import is_true
 
@@ -251,6 +259,36 @@ class ProductToggleActiveView(APIView):
         return Response(ProductSerializer(product_service.toggle_active(id)).data)
 
 
+class InventorySettingsView(APIView):
+    def get_permissions(self) -> list[BasePermission]:
+        # Cualquier operador necesita saber cómo se calcula el mínimo; solo el MANAGER lo cambia.
+        if self.request.method == "GET":
+            return [IsSupervisorOrManager()]
+        return [IsManager()]
+
+    @extend_schema(
+        operation_id="inventory_settings_retrieve",
+        responses=InventorySettingsSerializer,
+        tags=["inventory-settings"],
+    )
+    def get(self, request: Request) -> Response:
+        """Modo vigente para calcular el stock mínimo (manual o dinámico)."""
+        return Response(InventorySettingsSerializer(inventory_settings_service.get_settings()).data)
+
+    @extend_schema(
+        operation_id="inventory_settings_partial_update",
+        request=InventorySettingsSerializer,
+        responses=InventorySettingsSerializer,
+        tags=["inventory-settings"],
+    )
+    def patch(self, request: Request) -> Response:
+        """Cambia entre stock mínimo manual y dinámico para todo el negocio."""
+        serializer = InventorySettingsSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        settings = inventory_settings_service.update_settings(**serializer.validated_data)
+        return Response(InventorySettingsSerializer(settings).data)
+
+
 class BranchInventoryListView(GenericAPIView):
     permission_classes = [IsSupervisorOrManager, HasBranchAccess]
     serializer_class = BranchInventorySerializer
@@ -266,7 +304,8 @@ class BranchInventoryListView(GenericAPIView):
         """Existencias de la sucursal."""
         branch = resolve_branch(request.user, request.query_params.get("branch"))
         page = self.paginate_queryset(stock_service.get_branch_inventory(branch))
-        return self.get_paginated_response(BranchInventorySerializer(page, many=True).data)
+        snapshots = stock_service.with_effective_minimums(branch, page)
+        return self.get_paginated_response(BranchInventorySerializer(snapshots, many=True).data)
 
 
 class LowStockListView(GenericAPIView):
@@ -284,7 +323,8 @@ class LowStockListView(GenericAPIView):
         """Productos activos con stock en o por debajo del mínimo."""
         branch = resolve_branch(request.user, request.query_params.get("branch"))
         page = self.paginate_queryset(stock_service.get_low_stock(branch))
-        return self.get_paginated_response(BranchInventorySerializer(page, many=True).data)
+        snapshots = stock_service.with_effective_minimums(branch, page)
+        return self.get_paginated_response(BranchInventorySerializer(snapshots, many=True).data)
 
 
 class MinimumStockView(APIView):
@@ -297,14 +337,15 @@ class MinimumStockView(APIView):
         tags=["inventory"],
     )
     def patch(self, request: Request, product_id: int) -> Response:
-        """Define el stock mínimo del producto en la sucursal."""
+        """Define el stock mínimo manual (y respaldo dinámico) del producto en la sucursal."""
         serializer = MinimumStockSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         branch = resolve_branch(request.user, serializer.validated_data.get("branch"))
         inventory = stock_service.set_minimum_stock(
             branch, product_id, serializer.validated_data["minimum_stock"]
         )
-        return Response(BranchInventorySerializer(inventory).data)
+        snapshot = stock_service.with_effective_minimums(branch, [inventory])[0]
+        return Response(BranchInventorySerializer(snapshot).data)
 
 
 class InventoryMovementListCreateView(GenericAPIView):
@@ -356,3 +397,78 @@ class InventoryMovementListCreateView(GenericAPIView):
         if movement is None:
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(InventoryMovementSerializer(movement).data, status=status.HTTP_201_CREATED)
+
+
+class PurchaseInvoiceListCreateView(GenericAPIView):
+    permission_classes = [IsManager, HasBranchAccess]
+    serializer_class = PurchaseInvoiceSerializer
+    filter_backends = []
+
+    @extend_schema(
+        operation_id="purchase_invoices_list",
+        parameters=[BRANCH_PARAMETER],
+        responses=PurchaseInvoiceSerializer(many=True),
+        tags=["purchase-invoices"],
+    )
+    def get(self, request: Request) -> Response:
+        """Facturas de compra registradas en la sucursal (solo MANAGER)."""
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        page = self.paginate_queryset(purchase_invoice_service.list_invoices(branch))
+        return self.get_paginated_response(PurchaseInvoiceSerializer(page, many=True).data)
+
+    @extend_schema(
+        operation_id="purchase_invoices_create",
+        request=PurchaseInvoiceCreateSerializer,
+        responses={201: PurchaseInvoiceSerializer},
+        tags=["purchase-invoices"],
+    )
+    def post(self, request: Request) -> Response:
+        """Registra una factura de compra, suma stock al Kardex y actualiza precios."""
+        serializer = PurchaseInvoiceCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        branch = resolve_branch(request.user, data.get("branch"))
+        items = tuple(
+            PurchaseInvoiceItemInput(
+                product_id=item["product_id"],
+                quantity=item["quantity"],
+                unit_cost=item["unit_cost"],
+                update_cost=item.get("update_cost", True),
+                new_sale_price_usd=item.get("new_sale_price_usd"),
+            )
+            for item in data["items"]
+        )
+        invoice = purchase_invoice_service.create_invoice(
+            CreatePurchaseInvoiceInput(
+                branch=branch,
+                currency=data["currency"],
+                invoice_date=data.get("invoice_date") or timezone.localdate(),
+                items=items,
+                supplier_name=data.get("supplier_name", ""),
+                invoice_number=data.get("invoice_number", ""),
+                notes=data.get("notes", ""),
+            ),
+            user=request.user,
+        )
+        return Response(PurchaseInvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
+
+
+class PurchaseInvoiceDetailView(APIView):
+    permission_classes = [IsManager]
+
+    @extend_schema(
+        operation_id="purchase_invoices_retrieve",
+        responses=PurchaseInvoiceSerializer,
+        tags=["purchase-invoices"],
+    )
+    def get(self, request: Request, id: int) -> Response:
+        """Detalle de una factura de compra con sus líneas y variación de costos."""
+        invoice = purchase_invoice_service.get_invoice(id)
+        if not can_access_branch(request.user, invoice.branch_id):
+            raise BranchAccessDeniedError(
+                meta={
+                    "requested_branch": invoice.branch_id,
+                    "assigned_branch": request.user.assigned_branch_id,
+                }
+            )
+        return Response(PurchaseInvoiceSerializer(invoice).data)

@@ -20,7 +20,8 @@ final currentSessionProvider = CurrentSessionProvider._();
 ///
 /// El backend permite una sola caja abierta por usuario, en cualquier
 /// sucursal: puede pertenecer a una distinta de la activa.
-final class CurrentSessionProvider extends $AsyncNotifierProvider<CurrentSession, CashSession?> {
+final class CurrentSessionProvider
+    extends $AsyncNotifierProvider<CurrentSession, CashSession?> {
   /// Caja abierta del usuario; `null` si no tiene ninguna.
   ///
   /// El backend permite una sola caja abierta por usuario, en cualquier
@@ -83,7 +84,9 @@ final class SessionExpensesProvider
           List<CashExpense>,
           FutureOr<List<CashExpense>>
         >
-    with $FutureModifier<List<CashExpense>>, $FutureProvider<List<CashExpense>> {
+    with
+        $FutureModifier<List<CashExpense>>,
+        $FutureProvider<List<CashExpense>> {
   /// Egresos de una caja.
   SessionExpensesProvider._({
     required SessionExpensesFamily super.from,
@@ -108,8 +111,9 @@ final class SessionExpensesProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<CashExpense>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<List<CashExpense>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<CashExpense>> create(Ref ref) {
@@ -168,14 +172,16 @@ final class SessionSummaryProvider
         >
     with $FutureModifier<CashCountSummary>, $FutureProvider<CashCountSummary> {
   /// Arqueo de una caja: efectivo esperado según ventas y egresos.
-  SessionSummaryProvider._({required SessionSummaryFamily super.from, required int super.argument})
-    : super(
-        retry: null,
-        name: r'sessionSummaryProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  SessionSummaryProvider._({
+    required SessionSummaryFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'sessionSummaryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$sessionSummaryHash();
@@ -189,8 +195,9 @@ final class SessionSummaryProvider
 
   @$internal
   @override
-  $FutureProviderElement<CashCountSummary> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<CashCountSummary> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<CashCountSummary> create(Ref ref) {
@@ -247,7 +254,9 @@ final class SessionSalesReportProvider
           SessionSalesReport,
           FutureOr<SessionSalesReport>
         >
-    with $FutureModifier<SessionSalesReport>, $FutureProvider<SessionSalesReport> {
+    with
+        $FutureModifier<SessionSalesReport>,
+        $FutureProvider<SessionSalesReport> {
   /// Resumen de lo vendido en una caja: totales, cobros, inversión y ganancia.
   SessionSalesReportProvider._({
     required SessionSalesReportFamily super.from,
@@ -272,8 +281,9 @@ final class SessionSalesReportProvider
 
   @$internal
   @override
-  $FutureProviderElement<SessionSalesReport> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<SessionSalesReport> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<SessionSalesReport> create(Ref ref) {
@@ -292,7 +302,8 @@ final class SessionSalesReportProvider
   }
 }
 
-String _$sessionSalesReportHash() => r'8a4ff83d3a8973ada56a7c60278d3865037bbe34';
+String _$sessionSalesReportHash() =>
+    r'8a4ff83d3a8973ada56a7c60278d3865037bbe34';
 
 /// Resumen de lo vendido en una caja: totales, cobros, inversión y ganancia.
 
@@ -353,11 +364,16 @@ abstract class _$CashHistory extends $AsyncNotifier<PagedList<CashSession>> {
   @$mustCallSuper
   @override
   void runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<PagedList<CashSession>>, PagedList<CashSession>>;
+    final ref =
+        this.ref
+            as $Ref<AsyncValue<PagedList<CashSession>>, PagedList<CashSession>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<PagedList<CashSession>>, PagedList<CashSession>>,
+              AnyNotifier<
+                AsyncValue<PagedList<CashSession>>,
+                PagedList<CashSession>
+              >,
               AsyncValue<PagedList<CashSession>>,
               Object?,
               Object?

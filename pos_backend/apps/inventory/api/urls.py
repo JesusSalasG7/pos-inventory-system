@@ -18,6 +18,11 @@ urlpatterns = [
         views.ProductToggleActiveView.as_view(),
         name="product-toggle-active",
     ),
+    path(
+        "inventory-settings/",
+        views.InventorySettingsView.as_view(),
+        name="inventory-settings",
+    ),
     path("inventory/", views.BranchInventoryListView.as_view(), name="inventory-list"),
     path("inventory/low-stock/", views.LowStockListView.as_view(), name="inventory-low-stock"),
     path(
@@ -29,5 +34,15 @@ urlpatterns = [
         "inventory/<int:product_id>/minimum-stock/",
         views.MinimumStockView.as_view(),
         name="inventory-minimum-stock",
+    ),
+    path(
+        "purchase-invoices/",
+        views.PurchaseInvoiceListCreateView.as_view(),
+        name="purchase-invoice-list",
+    ),
+    path(
+        "purchase-invoices/<int:id>/",
+        views.PurchaseInvoiceDetailView.as_view(),
+        name="purchase-invoice-detail",
     ),
 ]

@@ -22,7 +22,7 @@ def with_balances(
     - `open_credits`: deudas con saldo.
     - `next_due_date`: vencimiento más próximo de las deudas con saldo.
     """
-    pending = Q(credits__balance_usd__gt=0)
+    pending = Q(credits__balance_usd__gt=0, credits__cancelled_at__isnull=True)
     if branch is not None:
         pending &= Q(credits__branch_id=branch)
     overdue = pending & Q(credits__due_date__lt=today)

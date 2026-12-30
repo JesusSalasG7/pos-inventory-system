@@ -101,6 +101,13 @@ class AuthInterceptor extends Interceptor {
       } else {
         await _expireSession();
       }
+    } on DioException catch (error) {
+      // Un corte momentáneo de red al refrescar no significa que el refresh venció:
+      // conservamos los tokens para poder reintentar o abrir en modo sin conexión.
+      access = null;
+      if (error.response != null) {
+        await _expireSession();
+      }
     } on Object {
       access = null;
       await _expireSession();

@@ -1,5 +1,6 @@
 """Agregados de ventas para las estadísticas. Solo lectura."""
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
@@ -172,6 +173,32 @@ def activity_by_product(*, branch: str, since: datetime) -> list[dict[str, Any]]
     )
 
 
+def units_by_product_windows(
+    *,
+    branch: str,
+    week_since: datetime,
+    month_since: datetime,
+    product_ids: Iterable[int] | None = None,
+) -> list[dict[str, Any]]:
+    """Unidades vendidas desde `week_since` y desde `month_since`, por producto."""
+    queryset = _lines(branch=branch, start=month_since)
+    if product_ids is not None:
+        ids = list(product_ids)
+        if not ids:
+            return []
+        queryset = queryset.filter(product_id__in=ids)
+    return list(
+        queryset.values("product_id").annotate(
+            week_units=Coalesce(
+                Sum("quantity", filter=Q(sale__created_at__gte=week_since)),
+                0,
+                output_field=QUANTITY,
+            ),
+            month_units=Coalesce(Sum("quantity"), 0, output_field=QUANTITY),
+        )
+    )
+
+
 def _lines(
     *,
     branch: str,
@@ -186,7 +213,7 @@ def _lines(
     ventas se pueden anular o devolver, se excluyen aquí.
     El período es `[start, end)`.
     """
-    queryset = SaleDetail.objects.filter(sale__branch_id=branch)
+    queryset = SaleDetail.objects.filter(sale__branch_id=branch, sale__cancelled_at__isnull=True)
     if start is not None:
         queryset = queryset.filter(sale__created_at__gte=start)
     if end is not None:

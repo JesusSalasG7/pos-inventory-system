@@ -18,7 +18,8 @@ final currentUserProvider = CurrentUserProvider._();
 /// Usuario autenticado; `null` si no hay sesión.
 ///
 /// El rol y la sucursal vienen de la cuenta (`auth/me/`), no se eligen en el login.
-final class CurrentUserProvider extends $NotifierProvider<CurrentUser, AppUser?> {
+final class CurrentUserProvider
+    extends $NotifierProvider<CurrentUser, AppUser?> {
   /// Usuario autenticado; `null` si no hay sesión.
   ///
   /// El rol y la sucursal vienen de la cuenta (`auth/me/`), no se eligen en el login.
@@ -42,7 +43,10 @@ final class CurrentUserProvider extends $NotifierProvider<CurrentUser, AppUser?>
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(AppUser? value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<AppUser?>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AppUser?>(value),
+    );
   }
 }
 
@@ -60,7 +64,12 @@ abstract class _$CurrentUser extends $Notifier<AppUser?> {
     final ref = this.ref as $Ref<AppUser?, AppUser?>;
     final element =
         ref.element
-            as $ClassProviderElement<AnyNotifier<AppUser?, AppUser?>, AppUser?, Object?, Object?>;
+            as $ClassProviderElement<
+              AnyNotifier<AppUser?, AppUser?>,
+              AppUser?,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }

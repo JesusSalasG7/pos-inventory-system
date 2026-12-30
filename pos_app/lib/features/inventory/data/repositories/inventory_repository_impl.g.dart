@@ -13,7 +13,12 @@ part of 'inventory_repository_impl.dart';
 final inventoryRepositoryProvider = InventoryRepositoryProvider._();
 
 final class InventoryRepositoryProvider
-    extends $FunctionalProvider<InventoryRepository, InventoryRepository, InventoryRepository>
+    extends
+        $FunctionalProvider<
+          InventoryRepository,
+          InventoryRepository,
+          InventoryRepository
+        >
     with $Provider<InventoryRepository> {
   InventoryRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class InventoryRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<InventoryRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<InventoryRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   InventoryRepository create(Ref ref) {
@@ -48,4 +54,5 @@ final class InventoryRepositoryProvider
   }
 }
 
-String _$inventoryRepositoryHash() => r'2a1c1a1d6640669a61c6222a38fbea62111296b0';
+String _$inventoryRepositoryHash() =>
+    r'2a1c1a1d6640669a61c6222a38fbea62111296b0';

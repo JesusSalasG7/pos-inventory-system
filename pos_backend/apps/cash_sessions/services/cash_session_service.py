@@ -91,6 +91,21 @@ def get_session(session_id: int, user: User) -> CashSession:
     return session
 
 
+def lock_open_session(session_id: int, user: User) -> CashSession:
+    """Bloquea una caja y valida que siga abierta y que el usuario pueda operarla.
+
+    Lo llama `sale_service.cancel_sale` dentro de su transacción para respetar
+    el orden de bloqueos (caja antes que inventario) y evitar anular ventas de
+    una caja ya cerrada.
+    """
+    session = cash_session_repository.lock_by_id(session_id)
+    if session is None:
+        raise _not_found(session_id)
+    _require_owner_or_manager(session, user)
+    _require_open(session)
+    return session
+
+
 def close_session(
     *, session_id: int, user: User, counted_amount_usd: Decimal, counted_amount_ves: Decimal
 ) -> CashSession:

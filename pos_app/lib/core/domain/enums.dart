@@ -84,6 +84,34 @@ enum Currency {
       values.firstWhere((e) => e.apiValue == value, orElse: () => ves);
 }
 
+/// Cómo se determina el stock mínimo que dispara la alerta de reposición.
+enum MinimumStockMode {
+  /// Usa el valor manual guardado en cada producto de la sucursal.
+  manual('MANUAL'),
+
+  /// Usa las ventas de los últimos 7 días o, sin movimiento semanal, el promedio del mes.
+  dynamicMode('DYNAMIC');
+
+  const MinimumStockMode(this.apiValue);
+  final String apiValue;
+
+  static MinimumStockMode fromApi(String value) =>
+      values.firstWhere((e) => e.apiValue == value, orElse: () => manual);
+}
+
+/// Origen del stock mínimo efectivo devuelto por el backend para un producto.
+enum MinimumStockSource {
+  manual('MANUAL'),
+  week('WEEK'),
+  month('MONTH');
+
+  const MinimumStockSource(this.apiValue);
+  final String apiValue;
+
+  static MinimumStockSource fromApi(String value) =>
+      values.firstWhere((e) => e.apiValue == value, orElse: () => manual);
+}
+
 enum PaymentMethod {
   cashUsd('CASH_USD', Currency.usd, acceptsReference: false),
   cashVes('CASH_VES', Currency.ves, acceptsReference: false),

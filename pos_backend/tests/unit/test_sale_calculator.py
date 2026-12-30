@@ -154,6 +154,23 @@ def test_without_rounding_lines_keep_their_cents() -> None:
     assert sale_calculator.payment_rate(totals, ODD_RATE) == ODD_RATE
 
 
+def test_without_rounding_does_not_round_usd_before_converting_to_ves() -> None:
+    # 0,40 × 1,99 = 0,796 USD (→ 0,80 USD); en Bs debe ser 796,00 y no 800,00.
+    soap_rate = Decimal("1000.0000")
+    lines = [PricedLine(product_id=1, quantity=Decimal("0.400"), unit_price_usd=Decimal("1.99"))]
+
+    totals = sale_calculator.calculate_totals(lines, soap_rate, round_ves_up=False)
+
+    assert totals.lines[0].subtotal_usd == Decimal("0.80")
+    assert totals.lines[0].subtotal_ves == Decimal("796.00")
+    assert totals.total_usd == Decimal("0.80")
+    assert totals.total_ves == Decimal("796.00")
+    rate = sale_calculator.payment_rate(totals, soap_rate)
+    assert sale_calculator.validate_payments(totals.total_usd, [ves("796.00")], rate) == Decimal(
+        "0.80"
+    )
+
+
 def test_whole_prices_are_not_raised() -> None:
     lines = [PricedLine(product_id=1, quantity=Decimal("2"), unit_price_usd=Decimal("1.00"))]
 

@@ -13,7 +13,8 @@ part of 'users_repository_impl.dart';
 final usersRepositoryProvider = UsersRepositoryProvider._();
 
 final class UsersRepositoryProvider
-    extends $FunctionalProvider<UsersRepository, UsersRepository, UsersRepository>
+    extends
+        $FunctionalProvider<UsersRepository, UsersRepository, UsersRepository>
     with $Provider<UsersRepository> {
   UsersRepositoryProvider._()
     : super(

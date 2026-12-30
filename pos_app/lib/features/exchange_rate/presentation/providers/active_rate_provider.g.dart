@@ -11,9 +11,9 @@ part of 'active_rate_provider.dart';
 /// Tasa activa del backend con su origen y el día al que corresponde; `null`
 /// si todavía no hay ninguna.
 ///
-/// La tasa cambia sola cuando el servidor sincroniza con el BCV, así que se
-/// vuelve a consultar al abrir la app, al volver a primer plano y cada pocos
-/// minutos mientras está abierta (ver `PosApp`).
+/// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
+/// consultas repetidas. Si falla la red, devuelve la última tasa guardada
+/// marcada con `isStale: true`.
 
 @ProviderFor(ActiveExchangeRate)
 final activeExchangeRateProvider = ActiveExchangeRateProvider._();
@@ -21,17 +21,17 @@ final activeExchangeRateProvider = ActiveExchangeRateProvider._();
 /// Tasa activa del backend con su origen y el día al que corresponde; `null`
 /// si todavía no hay ninguna.
 ///
-/// La tasa cambia sola cuando el servidor sincroniza con el BCV, así que se
-/// vuelve a consultar al abrir la app, al volver a primer plano y cada pocos
-/// minutos mientras está abierta (ver `PosApp`).
+/// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
+/// consultas repetidas. Si falla la red, devuelve la última tasa guardada
+/// marcada con `isStale: true`.
 final class ActiveExchangeRateProvider
     extends $AsyncNotifierProvider<ActiveExchangeRate, ExchangeRate?> {
   /// Tasa activa del backend con su origen y el día al que corresponde; `null`
   /// si todavía no hay ninguna.
   ///
-  /// La tasa cambia sola cuando el servidor sincroniza con el BCV, así que se
-  /// vuelve a consultar al abrir la app, al volver a primer plano y cada pocos
-  /// minutos mientras está abierta (ver `PosApp`).
+  /// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
+  /// consultas repetidas. Si falla la red, devuelve la última tasa guardada
+  /// marcada con `isStale: true`.
   ActiveExchangeRateProvider._()
     : super(
         from: null,
@@ -51,14 +51,15 @@ final class ActiveExchangeRateProvider
   ActiveExchangeRate create() => ActiveExchangeRate();
 }
 
-String _$activeExchangeRateHash() => r'77d4dbeaa2aee9ff7cc27c0e12fc57ad5370a09f';
+String _$activeExchangeRateHash() =>
+    r'718cb7784aab51033be181b404b501856a275b26';
 
 /// Tasa activa del backend con su origen y el día al que corresponde; `null`
 /// si todavía no hay ninguna.
 ///
-/// La tasa cambia sola cuando el servidor sincroniza con el BCV, así que se
-/// vuelve a consultar al abrir la app, al volver a primer plano y cada pocos
-/// minutos mientras está abierta (ver `PosApp`).
+/// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
+/// consultas repetidas. Si falla la red, devuelve la última tasa guardada
+/// marcada con `isStale: true`.
 
 abstract class _$ActiveExchangeRate extends $AsyncNotifier<ExchangeRate?> {
   FutureOr<ExchangeRate?> build();
@@ -90,7 +91,8 @@ final activeRateProvider = ActiveRateProvider._();
 ///
 /// Toda conversión USD → VES de la UI la lee de aquí, salvo cuando se pasa una
 /// tasa congelada (comprobantes e historial de ventas).
-final class ActiveRateProvider extends $AsyncNotifierProvider<ActiveRate, Decimal?> {
+final class ActiveRateProvider
+    extends $AsyncNotifierProvider<ActiveRate, Decimal?> {
   /// Valor de la tasa activa (VES por 1 USD); `null` si no hay ninguna.
   ///
   /// Toda conversión USD → VES de la UI la lee de aquí, salvo cuando se pasa una

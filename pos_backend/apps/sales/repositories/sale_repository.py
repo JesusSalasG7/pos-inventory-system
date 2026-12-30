@@ -83,6 +83,19 @@ def get_by_id(sale_id: int) -> Sale | None:
     )
 
 
+def lock_by_id(sale_id: int) -> Sale | None:
+    """Bloquea la venta con `select_for_update` y precarga sus líneas."""
+    return Sale.objects.select_for_update().prefetch_related("details").filter(pk=sale_id).first()
+
+
+def mark_cancelled(sale: Sale, *, cancelled_by: User, cancelled_at: datetime) -> Sale:
+    """Marca la venta como anulada sin borrarla de la base de datos."""
+    sale.cancelled_at = cancelled_at
+    sale.cancelled_by = cancelled_by
+    sale.save(update_fields=["cancelled_at", "cancelled_by", "updated_at"])
+    return sale
+
+
 def list_filtered(
     *,
     branch: str | None = None,
@@ -113,11 +126,22 @@ def summarize(
     }
 
 
+def payment_totals_by_currency(
+    *, branch: str | None, date_from: datetime | None, date_to: datetime | None
+) -> dict[str, Decimal]:
+    """Suma los pagos del periodo agrupados por moneda (`USD` / `VES`)."""
+    sales = _filtered(branch=branch, date_from=date_from, date_to=date_to)
+    rows = (
+        SalePayment.objects.filter(sale__in=sales).values("currency").annotate(total=Sum("amount"))
+    )
+    return {row["currency"]: row["total"] for row in rows}
+
+
 def totals_by_session(cash_session_id: int) -> dict[str, Decimal | int]:
     """Cantidad de ventas y totales USD/VES facturados en una caja."""
-    totals = Sale.objects.filter(cash_session_id=cash_session_id).aggregate(
-        sales_count=Count("id"), total_usd=Sum("total_usd"), total_ves=Sum("total_ves")
-    )
+    totals = Sale.objects.filter(
+        cash_session_id=cash_session_id, cancelled_at__isnull=True
+    ).aggregate(sales_count=Count("id"), total_usd=Sum("total_usd"), total_ves=Sum("total_ves"))
     return {
         "sales_count": totals["sales_count"],
         "total_usd": totals["total_usd"] or Decimal("0.00"),
@@ -128,7 +152,9 @@ def totals_by_session(cash_session_id: int) -> dict[str, Decimal | int]:
 def list_lines_by_session(cash_session_id: int) -> list[dict[str, Any]]:
     """Líneas vendidas en una caja, con el nombre del producto y la tasa del BCV de su venta."""
     return list(
-        SaleDetail.objects.filter(sale__cash_session_id=cash_session_id)
+        SaleDetail.objects.filter(
+            sale__cash_session_id=cash_session_id, sale__cancelled_at__isnull=True
+        )
         .order_by("id")
         .values(
             "product_id",
@@ -145,7 +171,9 @@ def list_lines_by_session(cash_session_id: int) -> list[dict[str, Any]]:
 def payment_totals_by_session(cash_session_id: int) -> dict[tuple[str, str], Decimal]:
     """Suma los pagos de una caja agrupados por (método, moneda)."""
     rows = (
-        SalePayment.objects.filter(sale__cash_session_id=cash_session_id)
+        SalePayment.objects.filter(
+            sale__cash_session_id=cash_session_id, sale__cancelled_at__isnull=True
+        )
         .values("method", "currency")
         .annotate(total=Sum("amount"))
     )
@@ -159,7 +187,7 @@ def _filtered(
     date_to: datetime | None,
     session_id: int | None = None,
 ) -> QuerySet[Sale]:
-    queryset = Sale.objects.all()
+    queryset = Sale.objects.filter(cancelled_at__isnull=True)
     if branch is not None:
         queryset = queryset.filter(branch_id=branch)
     if session_id is not None:

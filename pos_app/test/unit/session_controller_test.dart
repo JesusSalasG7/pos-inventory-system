@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_app/core/errors/failure.dart';
+import 'package:pos_app/core/network/server_reachability_provider.dart';
 import 'package:pos_app/core/session/active_branch_provider.dart';
 import 'package:pos_app/core/session/current_user_provider.dart';
 import 'package:pos_app/core/session/session_expired_provider.dart';
@@ -150,6 +151,69 @@ void main() {
 
       expect(state.status, SessionStatus.unauthenticated);
       expect(auth.logoutCalls, 1);
+    });
+
+    test('sin conexión con caché vigente reabre en modo offline respetando rol y tienda', () async {
+      auth
+        ..hasSession = true
+        ..fetchUserFailure = offline;
+      preference.snapshot = SessionSnapshot(
+        user: supervisor(assignedBranch: 'LAS_AMERICAS'),
+        branches: [villaLibertad, lasAmericas],
+        savedAt: DateTime.now().toUtc(),
+      );
+      final container = makeContainer();
+
+      final state = await settledSession(container);
+
+      expect(state.status, SessionStatus.ready);
+      expect(state.isOfflineMode, isTrue);
+      expect(container.read(serverOfflineProvider), isTrue);
+      expect(container.read(currentUserProvider)!.isManager, isFalse);
+      expect(container.read(activeBranchProvider), lasAmericas);
+      expect(auth.logoutCalls, 0);
+    });
+
+    test('un caché de sesión vencido no reabre sin conexión', () async {
+      auth
+        ..hasSession = true
+        ..fetchUserFailure = offline;
+      preference.snapshot = SessionSnapshot(
+        user: manager(),
+        branches: [villaLibertad],
+        savedAt: DateTime.now().toUtc().subtract(
+          SessionController.offlineSessionMaxAge + const Duration(minutes: 1),
+        ),
+      );
+      final container = makeContainer();
+
+      final state = await settledSession(container);
+
+      expect(state.status, SessionStatus.error);
+      expect(state.isOfflineMode, isFalse);
+    });
+
+    test('al volver la red revalida la sesión offline sin pasar por splash', () async {
+      auth
+        ..hasSession = true
+        ..user = supervisor(assignedBranch: 'LAS_AMERICAS')
+        ..fetchUserFailure = offline;
+      preference.snapshot = SessionSnapshot(
+        user: supervisor(assignedBranch: 'LAS_AMERICAS'),
+        branches: [villaLibertad, lasAmericas],
+        savedAt: DateTime.now().toUtc(),
+      );
+      final container = makeContainer();
+      final offlineState = await settledSession(container);
+      expect(offlineState.isOfflineMode, isTrue);
+
+      auth.fetchUserFailure = null;
+      container.read(serverOfflineProvider.notifier).set(offline: false);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(container.read(sessionControllerProvider).status, SessionStatus.ready);
+      expect(container.read(sessionControllerProvider).isOfflineMode, isFalse);
     });
   });
 

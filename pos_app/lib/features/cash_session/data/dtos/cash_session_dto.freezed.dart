@@ -583,7 +583,7 @@ as DateTime,
 /// @nodoc
 mixin _$CashCountSummaryDto {
 
-@DecimalConverter() Decimal get openingFloat;@DecimalConverter() Decimal get cashSalesUsd;@DecimalConverter() Decimal get cashSalesVes;@DecimalConverter() Decimal get electronicSalesUsd;@DecimalConverter() Decimal get electronicSalesVes;@DecimalConverter() Decimal get expensesUsd;@DecimalConverter() Decimal get expensesVes;@DecimalConverter() Decimal get creditCashUsd;@DecimalConverter() Decimal get creditCashVes;@DecimalConverter() Decimal get creditElectronicVes;@DecimalConverter() Decimal get expectedCashUsd;@DecimalConverter() Decimal get expectedCashVes;
+@DecimalConverter() Decimal get openingFloat;@DecimalConverter() Decimal get cashSalesUsd;@DecimalConverter() Decimal get cashSalesVes;@DecimalConverter() Decimal get electronicSalesUsd;@DecimalConverter() Decimal get electronicSalesVes;@DecimalConverter() Decimal get expensesUsd;@DecimalConverter() Decimal get expensesVes;@DecimalConverter() Decimal get creditCashUsd;@DecimalConverter() Decimal get creditCashVes;@DecimalConverter() Decimal get creditElectronicVes;@DecimalConverter() Decimal get expectedCashUsd;@DecimalConverter() Decimal get expectedCashVes;@NullableDecimalConverter() Decimal? get electronicSalesBcvUsd;@NullableDecimalConverter() Decimal? get creditElectronicBcvUsd;
 /// Create a copy of CashCountSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -596,16 +596,16 @@ $CashCountSummaryDtoCopyWith<CashCountSummaryDto> get copyWith => _$CashCountSum
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashCountSummaryDto&&(identical(other.openingFloat, openingFloat) || other.openingFloat == openingFloat)&&(identical(other.cashSalesUsd, cashSalesUsd) || other.cashSalesUsd == cashSalesUsd)&&(identical(other.cashSalesVes, cashSalesVes) || other.cashSalesVes == cashSalesVes)&&(identical(other.electronicSalesUsd, electronicSalesUsd) || other.electronicSalesUsd == electronicSalesUsd)&&(identical(other.electronicSalesVes, electronicSalesVes) || other.electronicSalesVes == electronicSalesVes)&&(identical(other.expensesUsd, expensesUsd) || other.expensesUsd == expensesUsd)&&(identical(other.expensesVes, expensesVes) || other.expensesVes == expensesVes)&&(identical(other.creditCashUsd, creditCashUsd) || other.creditCashUsd == creditCashUsd)&&(identical(other.creditCashVes, creditCashVes) || other.creditCashVes == creditCashVes)&&(identical(other.creditElectronicVes, creditElectronicVes) || other.creditElectronicVes == creditElectronicVes)&&(identical(other.expectedCashUsd, expectedCashUsd) || other.expectedCashUsd == expectedCashUsd)&&(identical(other.expectedCashVes, expectedCashVes) || other.expectedCashVes == expectedCashVes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashCountSummaryDto&&(identical(other.openingFloat, openingFloat) || other.openingFloat == openingFloat)&&(identical(other.cashSalesUsd, cashSalesUsd) || other.cashSalesUsd == cashSalesUsd)&&(identical(other.cashSalesVes, cashSalesVes) || other.cashSalesVes == cashSalesVes)&&(identical(other.electronicSalesUsd, electronicSalesUsd) || other.electronicSalesUsd == electronicSalesUsd)&&(identical(other.electronicSalesVes, electronicSalesVes) || other.electronicSalesVes == electronicSalesVes)&&(identical(other.expensesUsd, expensesUsd) || other.expensesUsd == expensesUsd)&&(identical(other.expensesVes, expensesVes) || other.expensesVes == expensesVes)&&(identical(other.creditCashUsd, creditCashUsd) || other.creditCashUsd == creditCashUsd)&&(identical(other.creditCashVes, creditCashVes) || other.creditCashVes == creditCashVes)&&(identical(other.creditElectronicVes, creditElectronicVes) || other.creditElectronicVes == creditElectronicVes)&&(identical(other.expectedCashUsd, expectedCashUsd) || other.expectedCashUsd == expectedCashUsd)&&(identical(other.expectedCashVes, expectedCashVes) || other.expectedCashVes == expectedCashVes)&&(identical(other.electronicSalesBcvUsd, electronicSalesBcvUsd) || other.electronicSalesBcvUsd == electronicSalesBcvUsd)&&(identical(other.creditElectronicBcvUsd, creditElectronicBcvUsd) || other.creditElectronicBcvUsd == creditElectronicBcvUsd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,openingFloat,cashSalesUsd,cashSalesVes,electronicSalesUsd,electronicSalesVes,expensesUsd,expensesVes,creditCashUsd,creditCashVes,creditElectronicVes,expectedCashUsd,expectedCashVes);
+int get hashCode => Object.hash(runtimeType,openingFloat,cashSalesUsd,cashSalesVes,electronicSalesUsd,electronicSalesVes,expensesUsd,expensesVes,creditCashUsd,creditCashVes,creditElectronicVes,expectedCashUsd,expectedCashVes,electronicSalesBcvUsd,creditElectronicBcvUsd);
 
 @override
 String toString() {
-  return 'CashCountSummaryDto(openingFloat: $openingFloat, cashSalesUsd: $cashSalesUsd, cashSalesVes: $cashSalesVes, electronicSalesUsd: $electronicSalesUsd, electronicSalesVes: $electronicSalesVes, expensesUsd: $expensesUsd, expensesVes: $expensesVes, creditCashUsd: $creditCashUsd, creditCashVes: $creditCashVes, creditElectronicVes: $creditElectronicVes, expectedCashUsd: $expectedCashUsd, expectedCashVes: $expectedCashVes)';
+  return 'CashCountSummaryDto(openingFloat: $openingFloat, cashSalesUsd: $cashSalesUsd, cashSalesVes: $cashSalesVes, electronicSalesUsd: $electronicSalesUsd, electronicSalesVes: $electronicSalesVes, expensesUsd: $expensesUsd, expensesVes: $expensesVes, creditCashUsd: $creditCashUsd, creditCashVes: $creditCashVes, creditElectronicVes: $creditElectronicVes, expectedCashUsd: $expectedCashUsd, expectedCashVes: $expectedCashVes, electronicSalesBcvUsd: $electronicSalesBcvUsd, creditElectronicBcvUsd: $creditElectronicBcvUsd)';
 }
 
 
@@ -616,7 +616,7 @@ abstract mixin class $CashCountSummaryDtoCopyWith<$Res>  {
   factory $CashCountSummaryDtoCopyWith(CashCountSummaryDto value, $Res Function(CashCountSummaryDto) _then) = _$CashCountSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
-@DecimalConverter() Decimal openingFloat,@DecimalConverter() Decimal cashSalesUsd,@DecimalConverter() Decimal cashSalesVes,@DecimalConverter() Decimal electronicSalesUsd,@DecimalConverter() Decimal electronicSalesVes,@DecimalConverter() Decimal expensesUsd,@DecimalConverter() Decimal expensesVes,@DecimalConverter() Decimal creditCashUsd,@DecimalConverter() Decimal creditCashVes,@DecimalConverter() Decimal creditElectronicVes,@DecimalConverter() Decimal expectedCashUsd,@DecimalConverter() Decimal expectedCashVes
+@DecimalConverter() Decimal openingFloat,@DecimalConverter() Decimal cashSalesUsd,@DecimalConverter() Decimal cashSalesVes,@DecimalConverter() Decimal electronicSalesUsd,@DecimalConverter() Decimal electronicSalesVes,@DecimalConverter() Decimal expensesUsd,@DecimalConverter() Decimal expensesVes,@DecimalConverter() Decimal creditCashUsd,@DecimalConverter() Decimal creditCashVes,@DecimalConverter() Decimal creditElectronicVes,@DecimalConverter() Decimal expectedCashUsd,@DecimalConverter() Decimal expectedCashVes,@NullableDecimalConverter() Decimal? electronicSalesBcvUsd,@NullableDecimalConverter() Decimal? creditElectronicBcvUsd
 });
 
 
@@ -633,7 +633,7 @@ class _$CashCountSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashCountSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? openingFloat = null,Object? cashSalesUsd = null,Object? cashSalesVes = null,Object? electronicSalesUsd = null,Object? electronicSalesVes = null,Object? expensesUsd = null,Object? expensesVes = null,Object? creditCashUsd = null,Object? creditCashVes = null,Object? creditElectronicVes = null,Object? expectedCashUsd = null,Object? expectedCashVes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? openingFloat = null,Object? cashSalesUsd = null,Object? cashSalesVes = null,Object? electronicSalesUsd = null,Object? electronicSalesVes = null,Object? expensesUsd = null,Object? expensesVes = null,Object? creditCashUsd = null,Object? creditCashVes = null,Object? creditElectronicVes = null,Object? expectedCashUsd = null,Object? expectedCashVes = null,Object? electronicSalesBcvUsd = freezed,Object? creditElectronicBcvUsd = freezed,}) {
   return _then(_self.copyWith(
 openingFloat: null == openingFloat ? _self.openingFloat : openingFloat // ignore: cast_nullable_to_non_nullable
 as Decimal,cashSalesUsd: null == cashSalesUsd ? _self.cashSalesUsd : cashSalesUsd // ignore: cast_nullable_to_non_nullable
@@ -647,7 +647,9 @@ as Decimal,creditCashVes: null == creditCashVes ? _self.creditCashVes : creditCa
 as Decimal,creditElectronicVes: null == creditElectronicVes ? _self.creditElectronicVes : creditElectronicVes // ignore: cast_nullable_to_non_nullable
 as Decimal,expectedCashUsd: null == expectedCashUsd ? _self.expectedCashUsd : expectedCashUsd // ignore: cast_nullable_to_non_nullable
 as Decimal,expectedCashVes: null == expectedCashVes ? _self.expectedCashVes : expectedCashVes // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,electronicSalesBcvUsd: freezed == electronicSalesBcvUsd ? _self.electronicSalesBcvUsd : electronicSalesBcvUsd // ignore: cast_nullable_to_non_nullable
+as Decimal?,creditElectronicBcvUsd: freezed == creditElectronicBcvUsd ? _self.creditElectronicBcvUsd : creditElectronicBcvUsd // ignore: cast_nullable_to_non_nullable
+as Decimal?,
   ));
 }
 
@@ -732,10 +734,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@DecimalConverter()  Decimal openingFloat, @DecimalConverter()  Decimal cashSalesUsd, @DecimalConverter()  Decimal cashSalesVes, @DecimalConverter()  Decimal electronicSalesUsd, @DecimalConverter()  Decimal electronicSalesVes, @DecimalConverter()  Decimal expensesUsd, @DecimalConverter()  Decimal expensesVes, @DecimalConverter()  Decimal creditCashUsd, @DecimalConverter()  Decimal creditCashVes, @DecimalConverter()  Decimal creditElectronicVes, @DecimalConverter()  Decimal expectedCashUsd, @DecimalConverter()  Decimal expectedCashVes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@DecimalConverter()  Decimal openingFloat, @DecimalConverter()  Decimal cashSalesUsd, @DecimalConverter()  Decimal cashSalesVes, @DecimalConverter()  Decimal electronicSalesUsd, @DecimalConverter()  Decimal electronicSalesVes, @DecimalConverter()  Decimal expensesUsd, @DecimalConverter()  Decimal expensesVes, @DecimalConverter()  Decimal creditCashUsd, @DecimalConverter()  Decimal creditCashVes, @DecimalConverter()  Decimal creditElectronicVes, @DecimalConverter()  Decimal expectedCashUsd, @DecimalConverter()  Decimal expectedCashVes, @NullableDecimalConverter()  Decimal? electronicSalesBcvUsd, @NullableDecimalConverter()  Decimal? creditElectronicBcvUsd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CashCountSummaryDto() when $default != null:
-return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.electronicSalesUsd,_that.electronicSalesVes,_that.expensesUsd,_that.expensesVes,_that.creditCashUsd,_that.creditCashVes,_that.creditElectronicVes,_that.expectedCashUsd,_that.expectedCashVes);case _:
+return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.electronicSalesUsd,_that.electronicSalesVes,_that.expensesUsd,_that.expensesVes,_that.creditCashUsd,_that.creditCashVes,_that.creditElectronicVes,_that.expectedCashUsd,_that.expectedCashVes,_that.electronicSalesBcvUsd,_that.creditElectronicBcvUsd);case _:
   return orElse();
 
 }
@@ -753,10 +755,10 @@ return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.e
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@DecimalConverter()  Decimal openingFloat, @DecimalConverter()  Decimal cashSalesUsd, @DecimalConverter()  Decimal cashSalesVes, @DecimalConverter()  Decimal electronicSalesUsd, @DecimalConverter()  Decimal electronicSalesVes, @DecimalConverter()  Decimal expensesUsd, @DecimalConverter()  Decimal expensesVes, @DecimalConverter()  Decimal creditCashUsd, @DecimalConverter()  Decimal creditCashVes, @DecimalConverter()  Decimal creditElectronicVes, @DecimalConverter()  Decimal expectedCashUsd, @DecimalConverter()  Decimal expectedCashVes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@DecimalConverter()  Decimal openingFloat, @DecimalConverter()  Decimal cashSalesUsd, @DecimalConverter()  Decimal cashSalesVes, @DecimalConverter()  Decimal electronicSalesUsd, @DecimalConverter()  Decimal electronicSalesVes, @DecimalConverter()  Decimal expensesUsd, @DecimalConverter()  Decimal expensesVes, @DecimalConverter()  Decimal creditCashUsd, @DecimalConverter()  Decimal creditCashVes, @DecimalConverter()  Decimal creditElectronicVes, @DecimalConverter()  Decimal expectedCashUsd, @DecimalConverter()  Decimal expectedCashVes, @NullableDecimalConverter()  Decimal? electronicSalesBcvUsd, @NullableDecimalConverter()  Decimal? creditElectronicBcvUsd)  $default,) {final _that = this;
 switch (_that) {
 case _CashCountSummaryDto():
-return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.electronicSalesUsd,_that.electronicSalesVes,_that.expensesUsd,_that.expensesVes,_that.creditCashUsd,_that.creditCashVes,_that.creditElectronicVes,_that.expectedCashUsd,_that.expectedCashVes);case _:
+return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.electronicSalesUsd,_that.electronicSalesVes,_that.expensesUsd,_that.expensesVes,_that.creditCashUsd,_that.creditCashVes,_that.creditElectronicVes,_that.expectedCashUsd,_that.expectedCashVes,_that.electronicSalesBcvUsd,_that.creditElectronicBcvUsd);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -773,10 +775,10 @@ return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.e
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@DecimalConverter()  Decimal openingFloat, @DecimalConverter()  Decimal cashSalesUsd, @DecimalConverter()  Decimal cashSalesVes, @DecimalConverter()  Decimal electronicSalesUsd, @DecimalConverter()  Decimal electronicSalesVes, @DecimalConverter()  Decimal expensesUsd, @DecimalConverter()  Decimal expensesVes, @DecimalConverter()  Decimal creditCashUsd, @DecimalConverter()  Decimal creditCashVes, @DecimalConverter()  Decimal creditElectronicVes, @DecimalConverter()  Decimal expectedCashUsd, @DecimalConverter()  Decimal expectedCashVes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@DecimalConverter()  Decimal openingFloat, @DecimalConverter()  Decimal cashSalesUsd, @DecimalConverter()  Decimal cashSalesVes, @DecimalConverter()  Decimal electronicSalesUsd, @DecimalConverter()  Decimal electronicSalesVes, @DecimalConverter()  Decimal expensesUsd, @DecimalConverter()  Decimal expensesVes, @DecimalConverter()  Decimal creditCashUsd, @DecimalConverter()  Decimal creditCashVes, @DecimalConverter()  Decimal creditElectronicVes, @DecimalConverter()  Decimal expectedCashUsd, @DecimalConverter()  Decimal expectedCashVes, @NullableDecimalConverter()  Decimal? electronicSalesBcvUsd, @NullableDecimalConverter()  Decimal? creditElectronicBcvUsd)?  $default,) {final _that = this;
 switch (_that) {
 case _CashCountSummaryDto() when $default != null:
-return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.electronicSalesUsd,_that.electronicSalesVes,_that.expensesUsd,_that.expensesVes,_that.creditCashUsd,_that.creditCashVes,_that.creditElectronicVes,_that.expectedCashUsd,_that.expectedCashVes);case _:
+return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.electronicSalesUsd,_that.electronicSalesVes,_that.expensesUsd,_that.expensesVes,_that.creditCashUsd,_that.creditCashVes,_that.creditElectronicVes,_that.expectedCashUsd,_that.expectedCashVes,_that.electronicSalesBcvUsd,_that.creditElectronicBcvUsd);case _:
   return null;
 
 }
@@ -788,7 +790,7 @@ return $default(_that.openingFloat,_that.cashSalesUsd,_that.cashSalesVes,_that.e
 @JsonSerializable()
 
 class _CashCountSummaryDto extends CashCountSummaryDto {
-  const _CashCountSummaryDto({@DecimalConverter() required this.openingFloat, @DecimalConverter() required this.cashSalesUsd, @DecimalConverter() required this.cashSalesVes, @DecimalConverter() required this.electronicSalesUsd, @DecimalConverter() required this.electronicSalesVes, @DecimalConverter() required this.expensesUsd, @DecimalConverter() required this.expensesVes, @DecimalConverter() required this.creditCashUsd, @DecimalConverter() required this.creditCashVes, @DecimalConverter() required this.creditElectronicVes, @DecimalConverter() required this.expectedCashUsd, @DecimalConverter() required this.expectedCashVes}): super._();
+  const _CashCountSummaryDto({@DecimalConverter() required this.openingFloat, @DecimalConverter() required this.cashSalesUsd, @DecimalConverter() required this.cashSalesVes, @DecimalConverter() required this.electronicSalesUsd, @DecimalConverter() required this.electronicSalesVes, @DecimalConverter() required this.expensesUsd, @DecimalConverter() required this.expensesVes, @DecimalConverter() required this.creditCashUsd, @DecimalConverter() required this.creditCashVes, @DecimalConverter() required this.creditElectronicVes, @DecimalConverter() required this.expectedCashUsd, @DecimalConverter() required this.expectedCashVes, @NullableDecimalConverter() this.electronicSalesBcvUsd, @NullableDecimalConverter() this.creditElectronicBcvUsd}): super._();
   factory _CashCountSummaryDto.fromJson(Map<String, dynamic> json) => _$CashCountSummaryDtoFromJson(json);
 
 @override@DecimalConverter() final  Decimal openingFloat;
@@ -803,6 +805,8 @@ class _CashCountSummaryDto extends CashCountSummaryDto {
 @override@DecimalConverter() final  Decimal creditElectronicVes;
 @override@DecimalConverter() final  Decimal expectedCashUsd;
 @override@DecimalConverter() final  Decimal expectedCashVes;
+@override@NullableDecimalConverter() final  Decimal? electronicSalesBcvUsd;
+@override@NullableDecimalConverter() final  Decimal? creditElectronicBcvUsd;
 
 /// Create a copy of CashCountSummaryDto
 /// with the given fields replaced by the non-null parameter values.
@@ -817,16 +821,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashCountSummaryDto&&(identical(other.openingFloat, openingFloat) || other.openingFloat == openingFloat)&&(identical(other.cashSalesUsd, cashSalesUsd) || other.cashSalesUsd == cashSalesUsd)&&(identical(other.cashSalesVes, cashSalesVes) || other.cashSalesVes == cashSalesVes)&&(identical(other.electronicSalesUsd, electronicSalesUsd) || other.electronicSalesUsd == electronicSalesUsd)&&(identical(other.electronicSalesVes, electronicSalesVes) || other.electronicSalesVes == electronicSalesVes)&&(identical(other.expensesUsd, expensesUsd) || other.expensesUsd == expensesUsd)&&(identical(other.expensesVes, expensesVes) || other.expensesVes == expensesVes)&&(identical(other.creditCashUsd, creditCashUsd) || other.creditCashUsd == creditCashUsd)&&(identical(other.creditCashVes, creditCashVes) || other.creditCashVes == creditCashVes)&&(identical(other.creditElectronicVes, creditElectronicVes) || other.creditElectronicVes == creditElectronicVes)&&(identical(other.expectedCashUsd, expectedCashUsd) || other.expectedCashUsd == expectedCashUsd)&&(identical(other.expectedCashVes, expectedCashVes) || other.expectedCashVes == expectedCashVes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashCountSummaryDto&&(identical(other.openingFloat, openingFloat) || other.openingFloat == openingFloat)&&(identical(other.cashSalesUsd, cashSalesUsd) || other.cashSalesUsd == cashSalesUsd)&&(identical(other.cashSalesVes, cashSalesVes) || other.cashSalesVes == cashSalesVes)&&(identical(other.electronicSalesUsd, electronicSalesUsd) || other.electronicSalesUsd == electronicSalesUsd)&&(identical(other.electronicSalesVes, electronicSalesVes) || other.electronicSalesVes == electronicSalesVes)&&(identical(other.expensesUsd, expensesUsd) || other.expensesUsd == expensesUsd)&&(identical(other.expensesVes, expensesVes) || other.expensesVes == expensesVes)&&(identical(other.creditCashUsd, creditCashUsd) || other.creditCashUsd == creditCashUsd)&&(identical(other.creditCashVes, creditCashVes) || other.creditCashVes == creditCashVes)&&(identical(other.creditElectronicVes, creditElectronicVes) || other.creditElectronicVes == creditElectronicVes)&&(identical(other.expectedCashUsd, expectedCashUsd) || other.expectedCashUsd == expectedCashUsd)&&(identical(other.expectedCashVes, expectedCashVes) || other.expectedCashVes == expectedCashVes)&&(identical(other.electronicSalesBcvUsd, electronicSalesBcvUsd) || other.electronicSalesBcvUsd == electronicSalesBcvUsd)&&(identical(other.creditElectronicBcvUsd, creditElectronicBcvUsd) || other.creditElectronicBcvUsd == creditElectronicBcvUsd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,openingFloat,cashSalesUsd,cashSalesVes,electronicSalesUsd,electronicSalesVes,expensesUsd,expensesVes,creditCashUsd,creditCashVes,creditElectronicVes,expectedCashUsd,expectedCashVes);
+int get hashCode => Object.hash(runtimeType,openingFloat,cashSalesUsd,cashSalesVes,electronicSalesUsd,electronicSalesVes,expensesUsd,expensesVes,creditCashUsd,creditCashVes,creditElectronicVes,expectedCashUsd,expectedCashVes,electronicSalesBcvUsd,creditElectronicBcvUsd);
 
 @override
 String toString() {
-  return 'CashCountSummaryDto(openingFloat: $openingFloat, cashSalesUsd: $cashSalesUsd, cashSalesVes: $cashSalesVes, electronicSalesUsd: $electronicSalesUsd, electronicSalesVes: $electronicSalesVes, expensesUsd: $expensesUsd, expensesVes: $expensesVes, creditCashUsd: $creditCashUsd, creditCashVes: $creditCashVes, creditElectronicVes: $creditElectronicVes, expectedCashUsd: $expectedCashUsd, expectedCashVes: $expectedCashVes)';
+  return 'CashCountSummaryDto(openingFloat: $openingFloat, cashSalesUsd: $cashSalesUsd, cashSalesVes: $cashSalesVes, electronicSalesUsd: $electronicSalesUsd, electronicSalesVes: $electronicSalesVes, expensesUsd: $expensesUsd, expensesVes: $expensesVes, creditCashUsd: $creditCashUsd, creditCashVes: $creditCashVes, creditElectronicVes: $creditElectronicVes, expectedCashUsd: $expectedCashUsd, expectedCashVes: $expectedCashVes, electronicSalesBcvUsd: $electronicSalesBcvUsd, creditElectronicBcvUsd: $creditElectronicBcvUsd)';
 }
 
 
@@ -837,7 +841,7 @@ abstract mixin class _$CashCountSummaryDtoCopyWith<$Res> implements $CashCountSu
   factory _$CashCountSummaryDtoCopyWith(_CashCountSummaryDto value, $Res Function(_CashCountSummaryDto) _then) = __$CashCountSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@DecimalConverter() Decimal openingFloat,@DecimalConverter() Decimal cashSalesUsd,@DecimalConverter() Decimal cashSalesVes,@DecimalConverter() Decimal electronicSalesUsd,@DecimalConverter() Decimal electronicSalesVes,@DecimalConverter() Decimal expensesUsd,@DecimalConverter() Decimal expensesVes,@DecimalConverter() Decimal creditCashUsd,@DecimalConverter() Decimal creditCashVes,@DecimalConverter() Decimal creditElectronicVes,@DecimalConverter() Decimal expectedCashUsd,@DecimalConverter() Decimal expectedCashVes
+@DecimalConverter() Decimal openingFloat,@DecimalConverter() Decimal cashSalesUsd,@DecimalConverter() Decimal cashSalesVes,@DecimalConverter() Decimal electronicSalesUsd,@DecimalConverter() Decimal electronicSalesVes,@DecimalConverter() Decimal expensesUsd,@DecimalConverter() Decimal expensesVes,@DecimalConverter() Decimal creditCashUsd,@DecimalConverter() Decimal creditCashVes,@DecimalConverter() Decimal creditElectronicVes,@DecimalConverter() Decimal expectedCashUsd,@DecimalConverter() Decimal expectedCashVes,@NullableDecimalConverter() Decimal? electronicSalesBcvUsd,@NullableDecimalConverter() Decimal? creditElectronicBcvUsd
 });
 
 
@@ -854,7 +858,7 @@ class __$CashCountSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of CashCountSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? openingFloat = null,Object? cashSalesUsd = null,Object? cashSalesVes = null,Object? electronicSalesUsd = null,Object? electronicSalesVes = null,Object? expensesUsd = null,Object? expensesVes = null,Object? creditCashUsd = null,Object? creditCashVes = null,Object? creditElectronicVes = null,Object? expectedCashUsd = null,Object? expectedCashVes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? openingFloat = null,Object? cashSalesUsd = null,Object? cashSalesVes = null,Object? electronicSalesUsd = null,Object? electronicSalesVes = null,Object? expensesUsd = null,Object? expensesVes = null,Object? creditCashUsd = null,Object? creditCashVes = null,Object? creditElectronicVes = null,Object? expectedCashUsd = null,Object? expectedCashVes = null,Object? electronicSalesBcvUsd = freezed,Object? creditElectronicBcvUsd = freezed,}) {
   return _then(_CashCountSummaryDto(
 openingFloat: null == openingFloat ? _self.openingFloat : openingFloat // ignore: cast_nullable_to_non_nullable
 as Decimal,cashSalesUsd: null == cashSalesUsd ? _self.cashSalesUsd : cashSalesUsd // ignore: cast_nullable_to_non_nullable
@@ -868,7 +872,9 @@ as Decimal,creditCashVes: null == creditCashVes ? _self.creditCashVes : creditCa
 as Decimal,creditElectronicVes: null == creditElectronicVes ? _self.creditElectronicVes : creditElectronicVes // ignore: cast_nullable_to_non_nullable
 as Decimal,expectedCashUsd: null == expectedCashUsd ? _self.expectedCashUsd : expectedCashUsd // ignore: cast_nullable_to_non_nullable
 as Decimal,expectedCashVes: null == expectedCashVes ? _self.expectedCashVes : expectedCashVes // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as Decimal,electronicSalesBcvUsd: freezed == electronicSalesBcvUsd ? _self.electronicSalesBcvUsd : electronicSalesBcvUsd // ignore: cast_nullable_to_non_nullable
+as Decimal?,creditElectronicBcvUsd: freezed == creditElectronicBcvUsd ? _self.creditElectronicBcvUsd : creditElectronicBcvUsd // ignore: cast_nullable_to_non_nullable
+as Decimal?,
   ));
 }
 

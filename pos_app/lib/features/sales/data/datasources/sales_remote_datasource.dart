@@ -69,8 +69,23 @@ class SalesRemoteDataSource {
     ],
   };
 
-  Future<SaleDto> createSale(NewSale sale) async {
-    final response = await _dio.post<Map<String, dynamic>>('sales/', data: saleBody(sale));
+  Future<SaleDto> createSale(NewSale sale, {String? idempotencyKey}) =>
+      sendSaleBody(saleBody(sale), idempotencyKey: idempotencyKey);
+
+  /// Envía el cuerpo JSON ya armado (lo usa también la cola de ventas offline).
+  Future<SaleDto> sendSaleBody(Map<String, dynamic> body, {String? idempotencyKey}) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      'sales/',
+      data: body,
+      options: idempotencyKey == null
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
     return SaleDto.fromJson(response.data!);
+  }
+
+  /// Anula una venta del día actual y repone sus productos en el inventario.
+  Future<void> deleteSale(int saleId) async {
+    await _dio.delete<void>('sales/$saleId/');
   }
 }

@@ -27,6 +27,9 @@ abstract final class RouteNames {
   static String productDetail(int productId) => '/inventory-product/$productId';
   static const String productForm = '/inventory-product-form';
   static const String inventoryMovements = '/inventory-movements';
+  static const String purchaseInvoices = '/purchase-invoices';
+  static const String purchaseInvoiceForm = '/purchase-invoices/new';
+  static const String purchaseInvoiceDetail = '/purchase-invoices/detail';
 
   static const String salesHistory = '/sales-history';
   static const String saleDetail = '/sales-history/detail';

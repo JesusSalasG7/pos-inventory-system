@@ -5,7 +5,10 @@ from apps.inventory.models import (
     BranchInventory,
     Category,
     InventoryMovement,
+    InventorySettings,
     Product,
+    PurchaseInvoice,
+    PurchaseInvoiceItem,
     Subcategory,
 )
 
@@ -54,6 +57,63 @@ class BranchInventoryAdmin(admin.ModelAdmin):
     search_fields = ("product__name",)
     # El stock solo cambia a través de stock_service, nunca desde el admin.
     readonly_fields = ("current_stock",)
+
+
+@admin.register(InventorySettings)
+class InventorySettingsAdmin(admin.ModelAdmin):
+    list_display = ("minimum_stock_mode", "updated_at")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return not InventorySettings.objects.exists()
+
+    def has_delete_permission(self, request: HttpRequest, obj: object = None) -> bool:
+        return False
+
+
+class PurchaseInvoiceItemInline(admin.TabularInline):
+    model = PurchaseInvoiceItem
+    extra = 0
+    can_delete = False
+    readonly_fields = (
+        "product",
+        "quantity",
+        "unit_cost_input",
+        "previous_cost_usd",
+        "new_cost_usd",
+        "subtotal_usd",
+        "cost_updated",
+        "previous_sale_price_usd",
+        "new_sale_price_usd",
+    )
+
+
+@admin.register(PurchaseInvoice)
+class PurchaseInvoiceAdmin(admin.ModelAdmin):
+    """Las facturas de compra son históricas: solo lectura desde el admin."""
+
+    list_display = (
+        "id",
+        "invoice_date",
+        "invoice_number",
+        "supplier_name",
+        "branch",
+        "currency",
+        "total_usd",
+        "created_by",
+    )
+    list_filter = ("branch", "currency")
+    search_fields = ("invoice_number", "supplier_name")
+    date_hierarchy = "invoice_date"
+    inlines = (PurchaseInvoiceItemInline,)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: object = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: object = None) -> bool:
+        return False
 
 
 @admin.register(InventoryMovement)

@@ -4,6 +4,7 @@ Todos los períodos son `[start, end)` y todas las consultas van acotadas a una
 sucursal ya resuelta por quien llama.
 """
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
@@ -12,6 +13,7 @@ from apps.sales.domain.dtos import (
     GroupSalesAggregate,
     ProductSalesActivity,
     ProductSalesAggregate,
+    ProductSalesWindows,
     SalesAggregate,
 )
 from apps.sales.repositories import sales_stats_repository
@@ -122,6 +124,28 @@ def get_activity_by_product(*, branch: str, since: datetime) -> dict[int, Produc
             last_sale_at=row["last_sale_at"], recent_units=row["recent_units"]
         )
         for row in sales_stats_repository.activity_by_product(branch=branch, since=since)
+    }
+
+
+def get_sales_windows_by_product(
+    *,
+    branch: str,
+    week_since: datetime,
+    month_since: datetime,
+    product_ids: Iterable[int] | None = None,
+) -> dict[int, ProductSalesWindows]:
+    """Unidades vendidas en la última semana y en el último mes por producto."""
+    rows = sales_stats_repository.units_by_product_windows(
+        branch=branch,
+        week_since=week_since,
+        month_since=month_since,
+        product_ids=product_ids,
+    )
+    return {
+        row["product_id"]: ProductSalesWindows(
+            week_units=row["week_units"], month_units=row["month_units"]
+        )
+        for row in rows
     }
 
 

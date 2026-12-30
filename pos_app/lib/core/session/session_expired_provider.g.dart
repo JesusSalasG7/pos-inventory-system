@@ -18,7 +18,8 @@ final sessionExpiredProvider = SessionExpiredProvider._();
 /// Señal de que el refresh token venció y hay que volver al login.
 ///
 /// Es un contador: cada vencimiento lo incrementa y quien escucha reacciona.
-final class SessionExpiredProvider extends $NotifierProvider<SessionExpired, int> {
+final class SessionExpiredProvider
+    extends $NotifierProvider<SessionExpired, int> {
   /// Señal de que el refresh token venció y hay que volver al login.
   ///
   /// Es un contador: cada vencimiento lo incrementa y quien escucha reacciona.
@@ -42,7 +43,10 @@ final class SessionExpiredProvider extends $NotifierProvider<SessionExpired, int
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(int value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<int>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
   }
 }
 
@@ -59,7 +63,13 @@ abstract class _$SessionExpired extends $Notifier<int> {
   void runBuild() {
     final ref = this.ref as $Ref<int, int>;
     final element =
-        ref.element as $ClassProviderElement<AnyNotifier<int, int>, int, Object?, Object?>;
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
     element.handleCreate(ref, build);
   }
 }

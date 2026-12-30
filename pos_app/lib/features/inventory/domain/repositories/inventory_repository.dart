@@ -51,6 +51,12 @@ abstract interface class InventoryRepository {
   /// Activa o desactiva un producto (solo MANAGER). Los productos no se borran.
   Future<Product> toggleProductActive(int productId);
 
+  /// Configuración global de cómo se calcula el stock mínimo.
+  Future<InventorySettings> fetchInventorySettings();
+
+  /// Cambia entre stock mínimo manual y dinámico para todo el negocio (solo MANAGER).
+  Future<InventorySettings> updateInventorySettings({required MinimumStockMode minimumStockMode});
+
   /// Cambia el stock mínimo de un producto en una sucursal (solo MANAGER).
   Future<BranchStock> setMinimumStock({
     required String branchCode,

@@ -41,17 +41,20 @@ teléfono llega al backend del PC, y luego lanza
 
 ### Método alternativo: Wi-Fi (misma red)
 
-1. Averigua la IP del PC en la red local, por ejemplo `192.168.1.50` (`ip -4 addr` en Linux,
-   `ipconfig` en Windows). Cambia con cada red Wi-Fi: vuelve a consultarla al cambiar de red.
-   En desarrollo el backend acepta cualquier host, así que no hay que tocar `pos_backend/.env`.
-2. Arranca el backend escuchando en todas las interfaces:
+1. Arranca el backend escuchando en todas las interfaces:
    `python manage.py runserver 0.0.0.0:8000`
-3. Lanza la app indicando la IP:
+2. Lanza la app con `wifi`: el script lee por adb la IP del teléfono y usa la del PC en esa misma
+   red, así que sirve igual al cambiar de Wi-Fi.
 
 ```bash
-scripts/run_device.sh 192.168.1.50
-scripts\run_device.ps1 192.168.1.50
+scripts/run_device.sh wifi
+scripts\run_device.ps1 wifi
 ```
+
+La IP queda fija al compilar: al cambiar de red hay que volver a ejecutar el script (un hot
+restart no basta). En desarrollo el backend acepta cualquier host, así que no hay que tocar
+`pos_backend/.env`. Si la detección falla, indica la IP a mano en lugar de `wifi`
+(`scripts/run_device.sh 192.168.1.50`).
 
 El tráfico HTTP sin cifrar solo está permitido en compilaciones de depuración
 (`android/app/src/debug/AndroidManifest.xml`). Una compilación release exige HTTPS.

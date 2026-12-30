@@ -25,6 +25,8 @@ class Credit(TimeStampedModel):
     due_date = models.DateField()
     # Momento en que el saldo llegó a cero.
     paid_at = models.DateTimeField(null=True, blank=True)
+    # Anulación lógica cuando se elimina la venta a crédito (sin abonos previos).
+    cancelled_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["due_date", "id"]

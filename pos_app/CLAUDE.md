@@ -155,7 +155,7 @@ se recuerda en el dispositivo. El rol y la sucursal vienen de la cuenta: nunca s
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 scripts/run_device.sh                 # teléfono por USB (adb reverse)
-scripts/run_device.sh 192.168.1.50    # teléfono por Wi-Fi (IP actual del PC)
+scripts/run_device.sh wifi            # teléfono por Wi-Fi (detecta la IP del PC)
 flutter analyze
 flutter test
 flutter test test/unit/money_test.dart

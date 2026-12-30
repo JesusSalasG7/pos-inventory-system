@@ -7,6 +7,7 @@ import 'package:pos_app/core/widgets/section_card.dart';
 import 'package:pos_app/core/widgets/skeleton.dart';
 import 'package:pos_app/features/statistics/domain/entities/statistics.dart';
 import 'package:pos_app/features/statistics/presentation/providers/statistics_providers.dart';
+import 'package:pos_app/features/statistics/presentation/providers/weekly_summary_provider.dart';
 import 'package:pos_app/features/statistics/presentation/widgets/credit_breakdown_view.dart';
 import 'package:pos_app/features/statistics/presentation/widgets/group_performance_chart.dart';
 import 'package:pos_app/features/statistics/presentation/widgets/inventory_health_view.dart';
@@ -42,7 +43,20 @@ class StatisticsScreen extends ConsumerWidget {
       settle(ref.refresh(statsRankingProvider.future)),
       settle(ref.refresh(statsMatrixProvider.future)),
       settle(ref.refresh(statsInventoryHealthProvider.future)),
+      settle(ref.refresh(weeklySummaryReminderProvider.future)),
     ]);
+  }
+
+  Future<void> _sendWeeklyTest(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(weeklySummaryReminderProvider.notifier).sendTestNotification();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(Strings.weeklySummaryTestSent)));
+    } on Failure catch (failure) {
+      messenger.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
   }
 
   @override
@@ -71,6 +85,13 @@ class StatisticsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(Strings.statisticsTitle),
+        actions: [
+          IconButton(
+            tooltip: Strings.weeklySummaryTestTooltip,
+            onPressed: () => _sendWeeklyTest(context, ref),
+            icon: const Icon(Icons.notifications_active_outlined),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(2),
           child: isLoading

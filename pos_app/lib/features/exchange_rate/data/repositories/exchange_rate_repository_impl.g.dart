@@ -14,7 +14,11 @@ final exchangeRateRepositoryProvider = ExchangeRateRepositoryProvider._();
 
 final class ExchangeRateRepositoryProvider
     extends
-        $FunctionalProvider<ExchangeRateRepository, ExchangeRateRepository, ExchangeRateRepository>
+        $FunctionalProvider<
+          ExchangeRateRepository,
+          ExchangeRateRepository,
+          ExchangeRateRepository
+        >
     with $Provider<ExchangeRateRepository> {
   ExchangeRateRepositoryProvider._()
     : super(
@@ -32,8 +36,9 @@ final class ExchangeRateRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<ExchangeRateRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<ExchangeRateRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   ExchangeRateRepository create(Ref ref) {
@@ -49,4 +54,5 @@ final class ExchangeRateRepositoryProvider
   }
 }
 
-String _$exchangeRateRepositoryHash() => r'90abe46202471752e0110e713dc3aa23dd474dca';
+String _$exchangeRateRepositoryHash() =>
+    r'90abe46202471752e0110e713dc3aa23dd474dca';

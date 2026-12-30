@@ -16,7 +16,8 @@ final allBranchesProvider = AllBranchesProvider._();
 
 /// Todas las tiendas del negocio, también las inactivas. Concentra las
 /// operaciones de un MANAGER sobre ellas.
-final class AllBranchesProvider extends $AsyncNotifierProvider<AllBranches, List<Branch>> {
+final class AllBranchesProvider
+    extends $AsyncNotifierProvider<AllBranches, List<Branch>> {
   /// Todas las tiendas del negocio, también las inactivas. Concentra las
   /// operaciones de un MANAGER sobre ellas.
   AllBranchesProvider._()

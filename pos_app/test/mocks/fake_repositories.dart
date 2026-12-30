@@ -44,8 +44,10 @@ import 'package:pos_app/features/sales/domain/entities/sale.dart';
 import 'package:pos_app/features/sales/domain/entities/sales_summary.dart';
 import 'package:pos_app/features/sales/domain/repositories/sales_repository.dart';
 import 'package:pos_app/features/statistics/data/repositories/statistics_repository_impl.dart';
+import 'package:pos_app/features/statistics/data/weekly_summary_notifier.dart';
 import 'package:pos_app/features/statistics/domain/entities/statistics.dart';
 import 'package:pos_app/features/statistics/domain/repositories/statistics_repository.dart';
+import 'package:pos_app/features/statistics/presentation/providers/weekly_summary_provider.dart';
 import 'package:pos_app/features/users/data/repositories/users_repository_impl.dart';
 import 'package:pos_app/features/users/domain/repositories/users_repository.dart';
 
@@ -180,6 +182,12 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
   /// Si se asigna, cambiar la configuración falla con este error.
   Failure? settingsFailure;
 
+  /// Si se asigna, `fetchActive` o `fetchBcvRate` fallan con este error.
+  Failure? activeFailure;
+  Failure? bcvFailure;
+  int activeCalls = 0;
+  int bcvCalls = 0;
+
   @override
   Future<PricingSettings> fetchPricingSettings() async => settings;
 
@@ -206,6 +214,9 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
 
   @override
   Future<ExchangeRate?> fetchActive() async {
+    activeCalls++;
+    final failure = activeFailure;
+    if (failure != null) throw failure;
     final value = rate;
     if (active != null) return active;
     if (value == null) return null;
@@ -243,6 +254,9 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
 
   @override
   Future<BcvRate> fetchBcvRate() async {
+    bcvCalls++;
+    final failure = bcvFailure;
+    if (failure != null) throw failure;
     final value = bcv;
     if (value == null) {
       throw const Failure(code: 'bcv_rate_unavailable', message: 'BCV no disponible.');
@@ -265,6 +279,10 @@ class FakeCashSessionRepository implements CashSessionRepository {
   Decimal rate;
   Decimal cashSalesUsd = Decimal.zero;
   Decimal cashSalesVes = Decimal.zero;
+  Decimal electronicSalesVes = Decimal.zero;
+  Decimal? electronicSalesBcvUsd = Decimal.zero;
+  Decimal creditElectronicVes = Decimal.zero;
+  Decimal? creditElectronicBcvUsd = Decimal.zero;
   Failure? openFailure;
   Failure? closeFailure;
 
@@ -350,12 +368,14 @@ class FakeCashSessionRepository implements CashSessionRepository {
       cashSalesUsd: cashSalesUsd,
       cashSalesVes: cashSalesVes,
       electronicSalesUsd: Decimal.zero,
-      electronicSalesVes: Decimal.zero,
+      electronicSalesVes: electronicSalesVes,
+      electronicSalesBcvUsd: electronicSalesBcvUsd,
       expensesUsd: expensesUsd,
       expensesVes: expensesVes,
       creditCashUsd: Decimal.zero,
       creditCashVes: Decimal.zero,
-      creditElectronicVes: Decimal.zero,
+      creditElectronicVes: creditElectronicVes,
+      creditElectronicBcvUsd: creditElectronicBcvUsd,
       expectedCashUsd: session.openingFloat + cashSalesUsd - expensesUsd,
       expectedCashVes: cashSalesVes - expensesVes,
     );
@@ -418,8 +438,19 @@ Product product(
   active: active,
 );
 
-StockedProduct stocked(Product product, String stock, {String minimum = '0'}) =>
-    StockedProduct(product: product, currentStock: dec(stock), minimumStock: dec(minimum));
+StockedProduct stocked(
+  Product product,
+  String stock, {
+  String minimum = '0',
+  String? manualMinimum,
+  MinimumStockSource minimumSource = MinimumStockSource.manual,
+}) => StockedProduct(
+  product: product,
+  currentStock: dec(stock),
+  minimumStock: dec(minimum),
+  manualMinimumStock: manualMinimum == null ? null : dec(manualMinimum),
+  minimumStockSource: minimumSource,
+);
 
 class FakeSalesRepository implements SalesRepository {
   SalesSummary summary = SalesSummary(
@@ -518,9 +549,9 @@ class FakeSalesRepository implements SalesRepository {
       customerName: sale.customerName,
       exchangeRateAtInvoice: rate,
       totalUsd: totalUsd,
-      totalVes: roundVesUp
-          ? details.fold(Decimal.zero, (sum, detail) => sum + detail.subtotalVes)
-          : CurrencyConverter.usdToVes(totalUsd, rate),
+      totalVes: quantizeMoney(
+        details.fold(Decimal.zero, (sum, detail) => sum + detail.subtotalVes),
+      ),
       createdAt: DateTime.utc(2026, 10, 6, 16),
       details: details,
       payments: [
@@ -536,6 +567,17 @@ class FakeSalesRepository implements SalesRepository {
     );
     sales.insert(0, created);
     return created;
+  }
+
+  final List<int> deletedSaleIds = [];
+  Failure? deleteFailure;
+
+  @override
+  Future<void> deleteSale(int saleId) async {
+    final failure = deleteFailure;
+    if (failure != null) throw failure;
+    deletedSaleIds.add(saleId);
+    sales.removeWhere((sale) => sale.id == saleId);
   }
 }
 
@@ -601,6 +643,7 @@ class FakeUsersRepository implements UsersRepository {
 /// Inventario en memoria que replica las reglas del backend que la app necesita.
 class FakeInventoryRepository implements InventoryRepository {
   int lowStock = 0;
+  InventorySettings settings = const InventorySettings();
   List<ProductCategory> categories = [liquids, powders, accessories];
   List<ProductSubcategory> subcategories = [];
   List<Product> products = [];
@@ -627,6 +670,8 @@ class FakeInventoryRepository implements InventoryRepository {
           branchCode: branchCode,
           currentStock: item.currentStock,
           minimumStock: item.minimumStock,
+          manualMinimumStock: item.manualMinimumStock,
+          minimumStockSource: item.minimumStockSource,
         ),
     ];
   }
@@ -664,6 +709,8 @@ class FakeInventoryRepository implements InventoryRepository {
           branchCode: branchCode,
           currentStock: current ?? previous?.currentStock ?? Decimal.zero,
           minimumStock: minimum ?? previous?.minimumStock ?? Decimal.zero,
+          manualMinimumStock: minimum ?? previous?.manualMinimumStock,
+          minimumStockSource: previous?.minimumStockSource ?? MinimumStockSource.manual,
         ),
       );
   }
@@ -856,6 +903,18 @@ class FakeInventoryRepository implements InventoryRepository {
         active: !current.active,
       ),
     );
+  }
+
+  @override
+  Future<InventorySettings> fetchInventorySettings() async => settings;
+
+  @override
+  Future<InventorySettings> updateInventorySettings({
+    required MinimumStockMode minimumStockMode,
+  }) async {
+    _failIfRequested();
+    settings = InventorySettings(minimumStockMode: minimumStockMode);
+    return settings;
   }
 
   @override
@@ -1284,12 +1343,16 @@ List<Override> sessionOverrides({
   InMemoryRateNoticeStorage? rateNotice,
   FakeCreditsRepository? credits,
   InMemoryDebtNotifier? debtNotifier,
+  InMemoryWeeklySummaryNotifier? weeklySummaryNotifier,
   FakeStatisticsRepository? statistics,
 }) => [
   statisticsRepositoryProvider.overrideWithValue(statistics ?? FakeStatisticsRepository()),
   rateNoticeStorageProvider.overrideWithValue(rateNotice ?? InMemoryRateNoticeStorage()),
   creditsRepositoryProvider.overrideWithValue(credits ?? FakeCreditsRepository()),
   debtNotificationsProvider.overrideWithValue(debtNotifier ?? InMemoryDebtNotifier()),
+  weeklySummaryNotificationsProvider.overrideWithValue(
+    weeklySummaryNotifier ?? InMemoryWeeklySummaryNotifier(),
+  ),
   cashSessionRepositoryProvider.overrideWithValue(cash ?? FakeCashSessionRepository()),
   salesRepositoryProvider.overrideWithValue(sales ?? FakeSalesRepository()),
   inventoryRepositoryProvider.overrideWithValue(inventory ?? FakeInventoryRepository()),

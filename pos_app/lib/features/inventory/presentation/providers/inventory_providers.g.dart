@@ -16,7 +16,8 @@ final categoriesProvider = CategoriesProvider._();
 
 /// Todas las categorías del catálogo, también las inactivas, por nombre.
 /// Concentra las operaciones de un MANAGER sobre ellas.
-final class CategoriesProvider extends $AsyncNotifierProvider<Categories, List<ProductCategory>> {
+final class CategoriesProvider
+    extends $AsyncNotifierProvider<Categories, List<ProductCategory>> {
   /// Todas las categorías del catálogo, también las inactivas, por nombre.
   /// Concentra las operaciones de un MANAGER sobre ellas.
   CategoriesProvider._()
@@ -38,7 +39,7 @@ final class CategoriesProvider extends $AsyncNotifierProvider<Categories, List<P
   Categories create() => Categories();
 }
 
-String _$categoriesHash() => r'9b4ea2212922e3a4b18c49cfd61c9263eb6e521f';
+String _$categoriesHash() => r'1eddf43befaa34c83322d9ccece44416478c80c9';
 
 /// Todas las categorías del catálogo, también las inactivas, por nombre.
 /// Concentra las operaciones de un MANAGER sobre ellas.
@@ -48,11 +49,16 @@ abstract class _$Categories extends $AsyncNotifier<List<ProductCategory>> {
   @$mustCallSuper
   @override
   void runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<List<ProductCategory>>, List<ProductCategory>>;
+    final ref =
+        this.ref
+            as $Ref<AsyncValue<List<ProductCategory>>, List<ProductCategory>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<List<ProductCategory>>, List<ProductCategory>>,
+              AnyNotifier<
+                AsyncValue<List<ProductCategory>>,
+                List<ProductCategory>
+              >,
               AsyncValue<List<ProductCategory>>,
               Object?,
               Object?
@@ -92,21 +98,30 @@ final class SubcategoriesProvider
   Subcategories create() => Subcategories();
 }
 
-String _$subcategoriesHash() => r'5096d05a88055901563a17fcb60ef83a3817e297';
+String _$subcategoriesHash() => r'9be0b7bc853656e63061ae87bdbff5dc02bf08b2';
 
 /// Todas las subcategorías del catálogo, también las inactivas, por nombre.
 /// Concentra las operaciones de un MANAGER sobre ellas.
 
-abstract class _$Subcategories extends $AsyncNotifier<List<ProductSubcategory>> {
+abstract class _$Subcategories
+    extends $AsyncNotifier<List<ProductSubcategory>> {
   FutureOr<List<ProductSubcategory>> build();
   @$mustCallSuper
   @override
   void runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<List<ProductSubcategory>>, List<ProductSubcategory>>;
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<List<ProductSubcategory>>,
+              List<ProductSubcategory>
+            >;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<List<ProductSubcategory>>, List<ProductSubcategory>>,
+              AnyNotifier<
+                AsyncValue<List<ProductSubcategory>>,
+                List<ProductSubcategory>
+              >,
               AsyncValue<List<ProductSubcategory>>,
               Object?,
               Object?
@@ -149,7 +164,7 @@ final class InventoryCatalogProvider
   InventoryCatalog create() => InventoryCatalog();
 }
 
-String _$inventoryCatalogHash() => r'54277017cd83335442414a0fea9d150d276f0a8d';
+String _$inventoryCatalogHash() => r'a1ffe5bf3292290b5dbdb7d9877a2ae397a7cf26';
 
 /// Catálogo completo (también los productos inactivos) con su stock en la
 /// sucursal activa. Es la fuente de la pestaña Inventario y concentra las
@@ -160,11 +175,16 @@ abstract class _$InventoryCatalog extends $AsyncNotifier<List<StockedProduct>> {
   @$mustCallSuper
   @override
   void runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<List<StockedProduct>>, List<StockedProduct>>;
+    final ref =
+        this.ref
+            as $Ref<AsyncValue<List<StockedProduct>>, List<StockedProduct>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<List<StockedProduct>>, List<StockedProduct>>,
+              AnyNotifier<
+                AsyncValue<List<StockedProduct>>,
+                List<StockedProduct>
+              >,
               AsyncValue<List<StockedProduct>>,
               Object?,
               Object?
@@ -182,7 +202,8 @@ final movementHistoryProvider = MovementHistoryFamily._();
 /// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
 /// un producto y a un tipo de movimiento.
 final class MovementHistoryProvider
-    extends $AsyncNotifierProvider<MovementHistory, PagedList<InventoryMovement>> {
+    extends
+        $AsyncNotifierProvider<MovementHistory, PagedList<InventoryMovement>> {
   /// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
   /// un producto y a un tipo de movimiento.
   MovementHistoryProvider._({
@@ -248,7 +269,10 @@ final class MovementHistoryFamily extends $Family
   /// un producto y a un tipo de movimiento.
 
   MovementHistoryProvider call({int? productId, MovementType? type}) =>
-      MovementHistoryProvider._(argument: (productId: productId, type: type), from: this);
+      MovementHistoryProvider._(
+        argument: (productId: productId, type: type),
+        from: this,
+      );
 
   @override
   String toString() => r'movementHistoryProvider';
@@ -257,26 +281,40 @@ final class MovementHistoryFamily extends $Family
 /// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
 /// un producto y a un tipo de movimiento.
 
-abstract class _$MovementHistory extends $AsyncNotifier<PagedList<InventoryMovement>> {
+abstract class _$MovementHistory
+    extends $AsyncNotifier<PagedList<InventoryMovement>> {
   late final _$args = ref.$arg as ({int? productId, MovementType? type});
   int? get productId => _$args.productId;
   MovementType? get type => _$args.type;
 
-  FutureOr<PagedList<InventoryMovement>> build({int? productId, MovementType? type});
+  FutureOr<PagedList<InventoryMovement>> build({
+    int? productId,
+    MovementType? type,
+  });
   @$mustCallSuper
   @override
   void runBuild() {
     final ref =
-        this.ref as $Ref<AsyncValue<PagedList<InventoryMovement>>, PagedList<InventoryMovement>>;
+        this.ref
+            as $Ref<
+              AsyncValue<PagedList<InventoryMovement>>,
+              PagedList<InventoryMovement>
+            >;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<PagedList<InventoryMovement>>, PagedList<InventoryMovement>>,
+              AnyNotifier<
+                AsyncValue<PagedList<InventoryMovement>>,
+                PagedList<InventoryMovement>
+              >,
               AsyncValue<PagedList<InventoryMovement>>,
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(productId: _$args.productId, type: _$args.type));
+    element.handleCreate(
+      ref,
+      () => build(productId: _$args.productId, type: _$args.type),
+    );
   }
 }
 
@@ -326,8 +364,9 @@ final class OtherBranchesStockProvider
 
   @$internal
   @override
-  $FutureProviderElement<Map<Branch, Map<int, Decimal>>> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<Map<Branch, Map<int, Decimal>>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<Map<Branch, Map<int, Decimal>>> create(Ref ref) {
@@ -335,4 +374,5 @@ final class OtherBranchesStockProvider
   }
 }
 
-String _$otherBranchesStockHash() => r'82a9fe33bf98cdb3eb1b105ea025102343d15e5c';
+String _$otherBranchesStockHash() =>
+    r'82a9fe33bf98cdb3eb1b105ea025102343d15e5c';

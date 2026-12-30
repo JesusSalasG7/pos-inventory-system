@@ -39,12 +39,14 @@ final class PricingSettingsControllerProvider
   PricingSettingsController create() => PricingSettingsController();
 }
 
-String _$pricingSettingsControllerHash() => r'72afd7027190af2d9779ca485b3c252427229393';
+String _$pricingSettingsControllerHash() =>
+    r'72afd7027190af2d9779ca485b3c252427229393';
 
 /// Configuración de precios del negocio: modo de tasa y redondeo en bolívares.
 /// La cambia un MANAGER; la app la relee al iniciar sesión y al refrescar la tasa.
 
-abstract class _$PricingSettingsController extends $AsyncNotifier<PricingSettings> {
+abstract class _$PricingSettingsController
+    extends $AsyncNotifier<PricingSettings> {
   FutureOr<PricingSettings> build();
   @$mustCallSuper
   @override
@@ -71,7 +73,8 @@ final roundVesUpProvider = RoundVesUpProvider._();
 /// `true` si los precios en bolívares se redondean hacia arriba. Mientras la
 /// configuración carga, o si falla, se asume que no.
 
-final class RoundVesUpProvider extends $FunctionalProvider<bool, bool, bool> with $Provider<bool> {
+final class RoundVesUpProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
   /// `true` si los precios en bolívares se redondean hacia arriba. Mientras la
   /// configuración carga, o si falla, se asume que no.
   RoundVesUpProvider._()
@@ -90,7 +93,8 @@ final class RoundVesUpProvider extends $FunctionalProvider<bool, bool, bool> wit
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   bool create(Ref ref) {
@@ -99,7 +103,10 @@ final class RoundVesUpProvider extends $FunctionalProvider<bool, bool, bool> wit
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
   }
 }
 

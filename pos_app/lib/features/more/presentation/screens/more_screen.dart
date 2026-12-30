@@ -13,6 +13,8 @@ import 'package:pos_app/core/theme/app_typography.dart';
 import 'package:pos_app/core/widgets/confirm_dialog.dart';
 import 'package:pos_app/core/widgets/connected_branch_header.dart';
 import 'package:pos_app/features/auth/presentation/providers/session_controller.dart';
+import 'package:pos_app/features/inventory/presentation/providers/inventory_settings_provider.dart';
+import 'package:pos_app/features/inventory/presentation/widgets/inventory_settings_sheet.dart';
 
 /// Pestaña "Más": la cuenta, las consultas (ventas, tasa, cajas) y, para un
 /// MANAGER, la administración del negocio.
@@ -38,6 +40,7 @@ class MoreScreen extends ConsumerWidget {
       sessionControllerProvider.select((session) => session.branches.length),
     );
     final canChangeBranch = (user?.hasAllBranchesAccess ?? false) && branchCount > 1;
+    final minimumMode = ref.watch(inventorySettingsControllerProvider).value?.minimumStockMode;
 
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.navMore)),
@@ -173,6 +176,19 @@ class MoreScreen extends ConsumerWidget {
                       icon: Icons.category_rounded,
                       label: Strings.categoriesTitle,
                       onTap: () => context.push(RouteNames.categories),
+                    ),
+                    _MoreTile(
+                      icon: Icons.auto_graph_rounded,
+                      label: Strings.minimumStockSettingsTitle,
+                      detail: minimumMode == null
+                          ? null
+                          : Strings.minimumStockModeLabel(minimumMode),
+                      onTap: () => showInventorySettingsSheet(context),
+                    ),
+                    _MoreTile(
+                      icon: Icons.receipt_long_rounded,
+                      label: Strings.purchaseInvoicesTitle,
+                      onTap: () => context.push(RouteNames.purchaseInvoices),
                     ),
                     _MoreTile(
                       icon: Icons.group_rounded,
