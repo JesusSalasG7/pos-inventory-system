@@ -15,6 +15,7 @@ abstract final class RouteNames {
 
   // Pantallas completas, por encima de la barra de navegación.
   static const String exchangeRate = '/exchange-rate';
+  static const String calculator = '/calculator';
   static const String cashHistory = '/cash-history';
   static const String cashSessionDetail = '/cash-history/detail';
   static const String cashClosePattern = '/cash-close/:sessionId';

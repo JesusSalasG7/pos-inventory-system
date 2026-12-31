@@ -144,6 +144,11 @@ class MoreScreen extends ConsumerWidget {
                     onTap: () => context.push(RouteNames.exchangeRate),
                   ),
                   _MoreTile(
+                    icon: Icons.calculate_rounded,
+                    label: Strings.calculatorTitle,
+                    onTap: () => context.push(RouteNames.calculator),
+                  ),
+                  _MoreTile(
                     icon: Icons.history_rounded,
                     label: Strings.cashHistory,
                     onTap: () => context.push(RouteNames.cashHistory),

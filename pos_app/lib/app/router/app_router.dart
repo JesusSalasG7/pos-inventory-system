@@ -12,6 +12,7 @@ import 'package:pos_app/features/auth/presentation/screens/first_branch_screen.d
 import 'package:pos_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:pos_app/features/auth/presentation/screens/splash_screen.dart';
 import 'package:pos_app/features/branches/presentation/screens/branches_screen.dart';
+import 'package:pos_app/features/calculator/presentation/screens/calculator_screen.dart';
 import 'package:pos_app/features/cash_session/domain/entities/cash_session.dart';
 import 'package:pos_app/features/cash_session/presentation/screens/cash_history_screen.dart';
 import 'package:pos_app/features/cash_session/presentation/screens/cash_screen.dart';
@@ -89,6 +90,7 @@ GoRouter appRouter(Ref ref) {
         builder: (_, state) => SaleReceiptScreen(receipt: state.extra! as SaleReceipt),
       ),
       GoRoute(path: RouteNames.exchangeRate, builder: (_, _) => const ExchangeRateScreen()),
+      GoRoute(path: RouteNames.calculator, builder: (_, _) => const CalculatorScreen()),
       GoRoute(path: RouteNames.cashHistory, builder: (_, _) => const CashHistoryScreen()),
       GoRoute(
         path: RouteNames.cashSessionDetail,

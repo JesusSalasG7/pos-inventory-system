@@ -136,6 +136,32 @@ abstract final class Strings {
   static const String emptyRatesMessage = 'Cuando se registre la primera, aparecerá aquí.';
   static const String loadMore = 'Cargar más';
 
+  // Calculadora de divisas.
+  static const String calculatorTitle = 'Calculadora';
+  static const String calculatorRateSection = 'Tasa de cálculo';
+  static const String calculatorRateBcv = 'Tasa BCV';
+  static const String calculatorRateCustom = 'Tasa propia';
+  static const String calculatorCustomRateHint = 'Ej. 450,00';
+  static const String calculatorUseActiveRate = 'Usar tasa activa';
+  static const String calculatorLocalOnlyNote =
+      'Solo para cálculos: no cambia la tasa con la que cobra la tienda.';
+  static const String calculatorRefreshBcv = 'Actualizar tasa BCV';
+  static const String calculatorSwap = 'Invertir conversión';
+  static const String calculatorAmountInUsd = r'Monto en dólares ($)';
+  static const String calculatorAmountInVes = 'Monto en bolívares (Bs)';
+  static const String calculatorEquivalentVes = 'Equivalente en bolívares';
+  static const String calculatorEquivalentUsd = 'Equivalente en dólares';
+  static const String calculatorEnterValidRate = 'Escribe una tasa mayor que cero';
+  static const String calculatorWaitingBcv = 'Esperando la tasa del BCV';
+  static String calculatorRateApplied(String rate) => 'Tasa aplicada: Bs/\$ $rate';
+  static String calculatorWithBcv(String amount) => 'Con tasa BCV: $amount';
+  static String calculatorDiffWithBcv(String amount) => 'Diferencia frente al BCV: $amount';
+  static const String calculatorCopy = 'Copiar';
+  static const String calculatorClear = 'Limpiar';
+  static const String calculatorCopied = 'Monto copiado';
+  static const String calculatorReferenceTitle = 'Referencia rápida';
+  static String calculatorReferenceSubtitle(String rate) => 'Calculado a Bs/\$ $rate';
+
   // Caja.
   static const String cashTitle = 'Caja';
   static const String openCashTitle = 'Abre tu caja';
