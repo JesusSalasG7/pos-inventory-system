@@ -1,4 +1,4 @@
-"""Aislamiento por sucursal para tasas de cambio y configuración de precios."""
+"""Aislamiento por sucursal para tasas de cambio y configuración de precios (paso 1)."""
 
 import os
 
@@ -25,6 +25,16 @@ def backfill_exchange_rate_branches(apps, schema_editor) -> None:
     main_code = _pick_main_branch(Branch)
     if main_code is None:
         return
+
+    # La fila única original se creó con `pk=1` explícito, así que la secuencia
+    # de PostgreSQL puede seguir en 1. Ajustarla antes de insertar nuevas filas.
+    if schema_editor.connection.vendor == "postgresql":
+        for model in (PricingSettings, ExchangeRate):
+            table = model._meta.db_table
+            schema_editor.execute(
+                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                f"COALESCE((SELECT MAX(id) FROM {table}), 1), true)"
+            )
 
     # Configuración de precios: una fila por sucursal, copiando la actual.
     existing_settings = list(PricingSettings.objects.order_by("id"))
@@ -64,6 +74,11 @@ def backfill_exchange_rate_branches(apps, schema_editor) -> None:
             )
             ExchangeRate.objects.filter(pk=copied.pk).update(created_at=rate.created_at)
 
+    # Despachar los triggers diferidos de las claves foráneas antes de que
+    # Django ejecute los CREATE INDEX diferidos al cerrar la migración.
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
 
 class Migration(migrations.Migration):
     dependencies = [
@@ -101,33 +116,4 @@ class Migration(migrations.Migration):
             name="exchange_rate_created_idx",
         ),
         migrations.RunPython(backfill_exchange_rate_branches, migrations.RunPython.noop),
-        migrations.AlterField(
-            model_name="pricingsettings",
-            name="branch",
-            field=models.OneToOneField(
-                db_column="branch",
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="pricing_settings",
-                to="branches.branch",
-                to_field="code",
-            ),
-        ),
-        migrations.AlterField(
-            model_name="exchangerate",
-            name="branch",
-            field=models.ForeignKey(
-                db_column="branch",
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="exchange_rates",
-                to="branches.branch",
-                to_field="code",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="exchangerate",
-            index=models.Index(
-                fields=["branch", "-created_at", "-id"],
-                name="exchange_rate_branch_idx",
-            ),
-        ),
     ]

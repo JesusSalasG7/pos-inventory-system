@@ -1,4 +1,4 @@
-"""Aislamiento por sucursal para categorías, productos y configuración de inventario."""
+"""Aislamiento por sucursal para categorías, productos y configuración de inventario (paso 1)."""
 
 import os
 
@@ -37,6 +37,16 @@ def backfill_inventory_branches(apps, schema_editor) -> None:
     # Asignar todo lo existente a la tienda principal.
     Category.objects.filter(branch__isnull=True).update(branch_id=main_code)
     Product.objects.filter(branch__isnull=True).update(branch_id=main_code)
+
+    # La fila única original se creó con `pk=1` explícito, así que la secuencia
+    # de PostgreSQL puede seguir en 1. Ajustarla antes de insertar nuevas filas.
+    if schema_editor.connection.vendor == "postgresql":
+        for model in (InventorySettings, Category, Subcategory, Product):
+            table = model._meta.db_table
+            schema_editor.execute(
+                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                f"COALESCE((SELECT MAX(id) FROM {table}), 1), true)"
+            )
 
     # Configuración de inventario: una fila por sucursal, copiando la actual.
     existing_settings = list(InventorySettings.objects.order_by("id"))
@@ -143,6 +153,11 @@ def backfill_inventory_branches(apps, schema_editor) -> None:
         if inv.current_stock == 0:
             inv.delete()
 
+    # Despachar los triggers diferidos de las claves foráneas antes de que
+    # Django ejecute los CREATE INDEX / ALTER TABLE al cerrar la migración.
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
 
 class Migration(migrations.Migration):
     dependencies = [
@@ -194,43 +209,4 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.RunPython(backfill_inventory_branches, migrations.RunPython.noop),
-        migrations.AlterField(
-            model_name="category",
-            name="branch",
-            field=models.ForeignKey(
-                db_column="branch",
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="categories",
-                to="branches.branch",
-                to_field="code",
-            ),
-        ),
-        migrations.AlterField(
-            model_name="product",
-            name="branch",
-            field=models.ForeignKey(
-                db_column="branch",
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="products",
-                to="branches.branch",
-                to_field="code",
-            ),
-        ),
-        migrations.AlterField(
-            model_name="inventorysettings",
-            name="branch",
-            field=models.OneToOneField(
-                db_column="branch",
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="inventory_settings",
-                to="branches.branch",
-                to_field="code",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="category",
-            constraint=models.UniqueConstraint(
-                fields=("branch", "name"), name="unique_category_branch_name"
-            ),
-        ),
     ]
