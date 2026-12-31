@@ -8,18 +8,15 @@ part of 'inventory_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Todas las categorías del catálogo, también las inactivas, por nombre.
-/// Concentra las operaciones de un MANAGER sobre ellas.
+/// Todas las categorías de la tienda activa (también las inactivas), por nombre.
 
 @ProviderFor(Categories)
 final categoriesProvider = CategoriesProvider._();
 
-/// Todas las categorías del catálogo, también las inactivas, por nombre.
-/// Concentra las operaciones de un MANAGER sobre ellas.
+/// Todas las categorías de la tienda activa (también las inactivas), por nombre.
 final class CategoriesProvider
     extends $AsyncNotifierProvider<Categories, List<ProductCategory>> {
-  /// Todas las categorías del catálogo, también las inactivas, por nombre.
-  /// Concentra las operaciones de un MANAGER sobre ellas.
+  /// Todas las categorías de la tienda activa (también las inactivas), por nombre.
   CategoriesProvider._()
     : super(
         from: null,
@@ -39,10 +36,9 @@ final class CategoriesProvider
   Categories create() => Categories();
 }
 
-String _$categoriesHash() => r'1eddf43befaa34c83322d9ccece44416478c80c9';
+String _$categoriesHash() => r'40b82269848f67a85ee3b59f03987cb24f844436';
 
-/// Todas las categorías del catálogo, también las inactivas, por nombre.
-/// Concentra las operaciones de un MANAGER sobre ellas.
+/// Todas las categorías de la tienda activa (también las inactivas), por nombre.
 
 abstract class _$Categories extends $AsyncNotifier<List<ProductCategory>> {
   FutureOr<List<ProductCategory>> build();
@@ -67,18 +63,15 @@ abstract class _$Categories extends $AsyncNotifier<List<ProductCategory>> {
   }
 }
 
-/// Todas las subcategorías del catálogo, también las inactivas, por nombre.
-/// Concentra las operaciones de un MANAGER sobre ellas.
+/// Todas las subcategorías de la tienda activa (también las inactivas), por nombre.
 
 @ProviderFor(Subcategories)
 final subcategoriesProvider = SubcategoriesProvider._();
 
-/// Todas las subcategorías del catálogo, también las inactivas, por nombre.
-/// Concentra las operaciones de un MANAGER sobre ellas.
+/// Todas las subcategorías de la tienda activa (también las inactivas), por nombre.
 final class SubcategoriesProvider
     extends $AsyncNotifierProvider<Subcategories, List<ProductSubcategory>> {
-  /// Todas las subcategorías del catálogo, también las inactivas, por nombre.
-  /// Concentra las operaciones de un MANAGER sobre ellas.
+  /// Todas las subcategorías de la tienda activa (también las inactivas), por nombre.
   SubcategoriesProvider._()
     : super(
         from: null,
@@ -98,10 +91,9 @@ final class SubcategoriesProvider
   Subcategories create() => Subcategories();
 }
 
-String _$subcategoriesHash() => r'9be0b7bc853656e63061ae87bdbff5dc02bf08b2';
+String _$subcategoriesHash() => r'0bfb82718550d3f4cf61056d4242ff6090c916af';
 
-/// Todas las subcategorías del catálogo, también las inactivas, por nombre.
-/// Concentra las operaciones de un MANAGER sobre ellas.
+/// Todas las subcategorías de la tienda activa (también las inactivas), por nombre.
 
 abstract class _$Subcategories
     extends $AsyncNotifier<List<ProductSubcategory>> {
@@ -130,21 +122,15 @@ abstract class _$Subcategories
   }
 }
 
-/// Catálogo completo (también los productos inactivos) con su stock en la
-/// sucursal activa. Es la fuente de la pestaña Inventario y concentra las
-/// operaciones que lo modifican.
+/// Catálogo completo (también productos inactivos) de la tienda activa con su stock.
 
 @ProviderFor(InventoryCatalog)
 final inventoryCatalogProvider = InventoryCatalogProvider._();
 
-/// Catálogo completo (también los productos inactivos) con su stock en la
-/// sucursal activa. Es la fuente de la pestaña Inventario y concentra las
-/// operaciones que lo modifican.
+/// Catálogo completo (también productos inactivos) de la tienda activa con su stock.
 final class InventoryCatalogProvider
     extends $AsyncNotifierProvider<InventoryCatalog, List<StockedProduct>> {
-  /// Catálogo completo (también los productos inactivos) con su stock en la
-  /// sucursal activa. Es la fuente de la pestaña Inventario y concentra las
-  /// operaciones que lo modifican.
+  /// Catálogo completo (también productos inactivos) de la tienda activa con su stock.
   InventoryCatalogProvider._()
     : super(
         from: null,
@@ -164,11 +150,9 @@ final class InventoryCatalogProvider
   InventoryCatalog create() => InventoryCatalog();
 }
 
-String _$inventoryCatalogHash() => r'a1ffe5bf3292290b5dbdb7d9877a2ae397a7cf26';
+String _$inventoryCatalogHash() => r'29fe7415ccb4ead1f36f21c99472e2cb02b757e8';
 
-/// Catálogo completo (también los productos inactivos) con su stock en la
-/// sucursal activa. Es la fuente de la pestaña Inventario y concentra las
-/// operaciones que lo modifican.
+/// Catálogo completo (también productos inactivos) de la tienda activa con su stock.
 
 abstract class _$InventoryCatalog extends $AsyncNotifier<List<StockedProduct>> {
   FutureOr<List<StockedProduct>> build();
@@ -193,19 +177,16 @@ abstract class _$InventoryCatalog extends $AsyncNotifier<List<StockedProduct>> {
   }
 }
 
-/// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
-/// un producto y a un tipo de movimiento.
+/// Kardex de la tienda activa, cargado página a página.
 
 @ProviderFor(MovementHistory)
 final movementHistoryProvider = MovementHistoryFamily._();
 
-/// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
-/// un producto y a un tipo de movimiento.
+/// Kardex de la tienda activa, cargado página a página.
 final class MovementHistoryProvider
     extends
         $AsyncNotifierProvider<MovementHistory, PagedList<InventoryMovement>> {
-  /// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
-  /// un producto y a un tipo de movimiento.
+  /// Kardex de la tienda activa, cargado página a página.
   MovementHistoryProvider._({
     required MovementHistoryFamily super.from,
     required ({int? productId, MovementType? type}) super.argument,
@@ -244,8 +225,7 @@ final class MovementHistoryProvider
 
 String _$movementHistoryHash() => r'd4e7a3400645402efe02cbc21f8938102321d0cf';
 
-/// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
-/// un producto y a un tipo de movimiento.
+/// Kardex de la tienda activa, cargado página a página.
 
 final class MovementHistoryFamily extends $Family
     with
@@ -265,8 +245,7 @@ final class MovementHistoryFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
-  /// un producto y a un tipo de movimiento.
+  /// Kardex de la tienda activa, cargado página a página.
 
   MovementHistoryProvider call({int? productId, MovementType? type}) =>
       MovementHistoryProvider._(
@@ -278,8 +257,7 @@ final class MovementHistoryFamily extends $Family
   String toString() => r'movementHistoryProvider';
 }
 
-/// Kardex de la sucursal activa, cargado página a página. Se puede acotar a
-/// un producto y a un tipo de movimiento.
+/// Kardex de la tienda activa, cargado página a página.
 
 abstract class _$MovementHistory
     extends $AsyncNotifier<PagedList<InventoryMovement>> {
@@ -317,62 +295,3 @@ abstract class _$MovementHistory
     );
   }
 }
-
-/// Stock de cada producto en las demás tiendas activas, por código de tienda.
-///
-/// El backend no tiene un endpoint para comparar tiendas: se pide el
-/// inventario de cada una en paralelo. Solo sirve a quien tiene acceso a
-/// todas (un MANAGER sin tienda asignada); al resto el backend se lo niega.
-
-@ProviderFor(otherBranchesStock)
-final otherBranchesStockProvider = OtherBranchesStockProvider._();
-
-/// Stock de cada producto en las demás tiendas activas, por código de tienda.
-///
-/// El backend no tiene un endpoint para comparar tiendas: se pide el
-/// inventario de cada una en paralelo. Solo sirve a quien tiene acceso a
-/// todas (un MANAGER sin tienda asignada); al resto el backend se lo niega.
-
-final class OtherBranchesStockProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<Map<Branch, Map<int, Decimal>>>,
-          Map<Branch, Map<int, Decimal>>,
-          FutureOr<Map<Branch, Map<int, Decimal>>>
-        >
-    with
-        $FutureModifier<Map<Branch, Map<int, Decimal>>>,
-        $FutureProvider<Map<Branch, Map<int, Decimal>>> {
-  /// Stock de cada producto en las demás tiendas activas, por código de tienda.
-  ///
-  /// El backend no tiene un endpoint para comparar tiendas: se pide el
-  /// inventario de cada una en paralelo. Solo sirve a quien tiene acceso a
-  /// todas (un MANAGER sin tienda asignada); al resto el backend se lo niega.
-  OtherBranchesStockProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'otherBranchesStockProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$otherBranchesStockHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<Map<Branch, Map<int, Decimal>>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<Map<Branch, Map<int, Decimal>>> create(Ref ref) {
-    return otherBranchesStock(ref);
-  }
-}
-
-String _$otherBranchesStockHash() =>
-    r'82a9fe33bf98cdb3eb1b105ea025102343d15e5c';

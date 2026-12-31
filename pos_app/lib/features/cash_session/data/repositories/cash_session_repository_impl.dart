@@ -25,9 +25,11 @@ class CashSessionRepositoryImpl implements CashSessionRepository {
   final CashSessionRemoteDataSource _remote;
 
   @override
-  Future<CashSession?> fetchCurrent() async {
+  Future<CashSession?> fetchCurrent({required String branchCode}) async {
     try {
-      return await Failure.guard(() async => (await _remote.fetchCurrent()).toEntity());
+      return await Failure.guard(
+        () async => (await _remote.fetchCurrent(branchCode: branchCode)).toEntity(),
+      );
     } on Failure catch (failure) {
       if (failure.code == noOpenSessionCode) return null;
       rethrow;

@@ -57,8 +57,9 @@ def create_branch(*, code: str, name: str) -> Branch:
     2. Dentro de `transaction.atomic()`: crear la sucursal y sus filas de
        inventario en stock cero para todos los productos.
     """
-    # Import local: inventory depende a su vez de este service.
-    from apps.inventory.services import stock_service
+    # Imports locales: estas apps dependen a su vez de este service.
+    from apps.exchange_rate.services import bcv_rate_service, pricing_settings_service
+    from apps.inventory.services import inventory_settings_service, stock_service
 
     code = code.strip().upper()
     if not CODE_PATTERN.match(code):
@@ -75,6 +76,9 @@ def create_branch(*, code: str, name: str) -> Branch:
     try:
         with transaction.atomic():
             branch = branch_repository.create(code=code, name=name)
+            pricing_settings_service.get_settings(branch.code)
+            inventory_settings_service.get_settings(branch.code)
+            bcv_rate_service.seed_branch_from_bcv(branch.code)
             stock_service.initialize_branch(branch.code)
     except IntegrityError as exc:
         raise _code_taken(code) from exc

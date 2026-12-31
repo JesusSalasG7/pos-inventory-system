@@ -97,9 +97,14 @@ class CreditsRepositoryImpl implements CreditsRepository {
   }
 
   @override
-  Future<CreditPayment> registerPayment(int customerId, NewCreditPayment payment) {
+  Future<CreditPayment> registerPayment(
+    int customerId,
+    NewCreditPayment payment, {
+    required String branchCode,
+  }) {
     return Failure.guard(
-      () async => (await _remote.registerPayment(customerId, payment)).toEntity(),
+      () async =>
+          (await _remote.registerPayment(customerId, payment, branchCode: branchCode)).toEntity(),
     );
   }
 }

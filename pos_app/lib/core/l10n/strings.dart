@@ -389,7 +389,7 @@ abstract final class Strings {
   static const String minimumStockAutoChip = 'Mínimo dinámico';
   static const String minimumStockManualChip = 'Mínimo manual';
   static const String minimumStockModeManualHint =
-      'Cada producto usa el mínimo que tú fijes en cada tienda.';
+      'Cada producto usa el mínimo que fijes en esta tienda.';
   static const String minimumStockModeDynamicHint =
       'Usa lo vendido en los últimos 7 días. Si no vendió en la semana, usa el promedio '
       'semanal del mes (ventas de 30 días ÷ 4). Si no vendió en el mes, usa el mínimo '
@@ -465,7 +465,7 @@ abstract final class Strings {
   static const String priceRequired = 'Escribe un precio';
   static const String saleBelowCost = 'Ojo: el precio de venta es menor que el costo.';
   static const String catalogSharedNote =
-      'El producto y sus precios son los mismos en todas las tiendas. El stock es de cada una.';
+      'El producto y sus precios son propios de esta tienda.';
   static const String createProduct = 'Crear producto';
   static const String saveChanges = 'Guardar cambios';
   static const String productCreated = 'Producto creado';
@@ -597,7 +597,8 @@ abstract final class Strings {
       'Los precios en Bs usan la tasa que tú registres. El BCV no la cambia.';
   static const String rateModeBcvSaved = 'Ahora se vende con la tasa del BCV';
   static const String rateModeManualSaved = 'Ahora se vende con tu tasa. Regístrala si hace falta.';
-  static const String ownRateNote = 'Tasa propia del negocio. El BCV no la reemplaza.';
+  static const String ownRateNote =
+      'Tasa propia de esta tienda. El BCV no la reemplaza.';
   static const String roundVesUp = 'Redondear los Bs hacia arriba';
   static const String roundVesUpHint =
       r'El precio de la unidad sube al bolívar entero: Bs 180,37 pasa a Bs 181. '

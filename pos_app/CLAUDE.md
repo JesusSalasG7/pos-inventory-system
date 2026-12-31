@@ -26,7 +26,10 @@ Android, para tiendas de productos de limpieza en Venezuela.
   `exchange_rate_at_invoice`, pasándola a `DualCurrencyText(rate: ...)`. Solo lo "vivo" (catálogo,
   carrito, dashboard) usa la tasa activa de `activeRateProvider`.
 - **Sucursal**: los repositorios envían siempre el `code` de `activeBranchProvider` en `branch`
-  (query en los `GET`, body en `POST`/`PATCH`). Así un MANAGER con acceso a todas ve solo su sede.
+  (query en los `GET`, body o query en `POST`/`PATCH`). Cada tienda es independiente (productos,
+  precios/costos, categorías, subcategorías, clientes a crédito, tasa activa/histórico,
+  `PricingSettings` e `InventorySettings`); solo la referencia oficial del BCV es compartida.
+  Así cada caché local (`RateNoticeStorage`) y cada provider de dominio se aísla por tienda.
 - **Bolívares**: los precios en VES se calculan con `VesPricing` (`core/currency/`), que replica
   el redondeo hacia arriba opcional del backend (solo sube el precio unitario; el subtotal es
   cantidad × ese precio, con sus céntimos). Un precio unitario se pinta con

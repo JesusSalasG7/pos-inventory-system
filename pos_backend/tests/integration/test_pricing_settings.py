@@ -18,6 +18,8 @@ from apps.sales.services import sale_service, sales_report_service
 from core.enums import Currency, PaymentMethod, RateMode, RateSource
 from core.exceptions import DomainError, PaymentMismatchError
 from tests.factories import (
+    LAS_AMERICAS,
+    VILLA_LIBERTAD,
     BranchInventoryFactory,
     CashSessionFactory,
     ExchangeRateFactory,
@@ -42,67 +44,92 @@ def _patch_fetch(**kwargs: object):
 
 
 def test_defaults_follow_the_bcv_without_rounding() -> None:
-    settings = pricing_settings_service.get_settings()
+    settings = pricing_settings_service.get_settings(VILLA_LIBERTAD)
 
     assert (settings.rate_mode, settings.round_ves_up) == (RateMode.BCV, False)
 
 
 def test_own_rate_is_not_replaced_by_the_bcv(manager: User) -> None:
     with _patch_fetch(return_value=BCV_RATE):
-        bcv_rate_service.sync_active_rate()
-    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
-    own = exchange_rate_service.register_rate(usd_to_ves_rate=Decimal("900"), user=manager)
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.MANUAL)
+    own = exchange_rate_service.register_rate(
+        branch=VILLA_LIBERTAD, usd_to_ves_rate=Decimal("900"), user=manager
+    )
 
-    # El BCV publica una tasa nueva, pero el negocio vende con la suya.
+    # El BCV publica una tasa nueva, pero la sucursal vende con la suya.
     with _patch_fetch(return_value=NEXT_BCV_RATE) as fetch:
-        assert bcv_rate_service.sync_active_rate() is None
+        assert bcv_rate_service.sync_active_rate(VILLA_LIBERTAD) is None
 
     assert not fetch.called
-    assert exchange_rate_service.get_active_rate() == own
-    assert ExchangeRate.objects.count() == 2
+    assert exchange_rate_service.get_active_rate(VILLA_LIBERTAD) == own
+    assert ExchangeRate.objects.filter(branch_id=VILLA_LIBERTAD).count() == 2
 
 
 def test_going_back_to_the_bcv_activates_its_rate_at_once(manager: User) -> None:
     with _patch_fetch(return_value=BCV_RATE):
-        bcv_rate_service.sync_active_rate()
-    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
-    exchange_rate_service.register_rate(usd_to_ves_rate=Decimal("900"), user=manager)
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.MANUAL)
+    exchange_rate_service.register_rate(
+        branch=VILLA_LIBERTAD, usd_to_ves_rate=Decimal("900"), user=manager
+    )
 
     # El BCV no cambió desde la última sincronización, pero la activa es la manual.
     with _patch_fetch(return_value=BCV_RATE):
-        settings = pricing_settings_service.update_settings(rate_mode=RateMode.BCV)
+        settings = pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.BCV)
 
-    active = exchange_rate_service.get_active_rate()
+    active = exchange_rate_service.get_active_rate(VILLA_LIBERTAD)
     assert settings.rate_mode == RateMode.BCV
     assert (active.source, active.usd_to_ves_rate) == (RateSource.BCV, BCV_RATE.rate)
 
 
 def test_going_back_to_the_bcv_fails_whole_if_it_cannot_be_reached() -> None:
-    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.MANUAL)
 
     with _patch_fetch(side_effect=ValueError("sin respuesta")), pytest.raises(DomainError) as exc:
-        pricing_settings_service.update_settings(rate_mode=RateMode.BCV)
+        pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.BCV)
 
     assert exc.value.code == "bcv_rate_unavailable"
-    assert pricing_settings_service.get_settings().rate_mode == RateMode.MANUAL
+    assert pricing_settings_service.get_settings(VILLA_LIBERTAD).rate_mode == RateMode.MANUAL
 
 
 def test_unknown_fields_are_rejected() -> None:
     with pytest.raises(ValueError):
-        pricing_settings_service.update_settings(id=2)
+        pricing_settings_service.update_settings(VILLA_LIBERTAD, id=2)
 
 
 def test_manager_changes_settings_through_api(api_client: APIClient, manager: User) -> None:
     api_client.force_authenticate(manager)
 
-    assert api_client.get(SETTINGS_URL).data == {"rate_mode": "BCV", "round_ves_up": False}
+    assert api_client.get(SETTINGS_URL, {"branch": VILLA_LIBERTAD}).data == {
+        "branch": VILLA_LIBERTAD,
+        "rate_mode": "BCV",
+        "round_ves_up": False,
+    }
     patched = api_client.patch(
-        SETTINGS_URL, {"rate_mode": "MANUAL", "round_ves_up": True}, format="json"
+        SETTINGS_URL,
+        {"branch": VILLA_LIBERTAD, "rate_mode": "MANUAL", "round_ves_up": True},
+        format="json",
     )
 
     assert patched.status_code == 200
-    assert patched.data == {"rate_mode": "MANUAL", "round_ves_up": True}
-    assert api_client.patch(SETTINGS_URL, {"rate_mode": "X"}, format="json").status_code == 400
+    assert patched.data == {
+        "branch": VILLA_LIBERTAD,
+        "rate_mode": "MANUAL",
+        "round_ves_up": True,
+    }
+    # La otra sucursal conserva sus ajustes independientes.
+    assert api_client.get(SETTINGS_URL, {"branch": LAS_AMERICAS}).data == {
+        "branch": LAS_AMERICAS,
+        "rate_mode": "BCV",
+        "round_ves_up": False,
+    }
+    assert (
+        api_client.patch(
+            SETTINGS_URL, {"branch": VILLA_LIBERTAD, "rate_mode": "X"}, format="json"
+        ).status_code
+        == 400
+    )
 
 
 def test_supervisor_reads_but_cannot_change_settings(
@@ -120,15 +147,18 @@ def test_supervisor_reads_but_cannot_change_settings(
 @pytest.fixture
 def session(supervisor: User) -> CashSession:
     """Caja abierta del supervisor, con una tasa que deja céntimos en los precios."""
-    ExchangeRateFactory(usd_to_ves_rate=Decimal("150.3000"))
-    return CashSessionFactory(user=supervisor)
+    ExchangeRateFactory(branch=VILLA_LIBERTAD, usd_to_ves_rate=Decimal("150.3000"))
+    return CashSessionFactory(user=supervisor, branch=VILLA_LIBERTAD)
 
 
 def _broom() -> int:
     product = ProductFactory(
-        name="Broom", cost_price_usd=Decimal("3.00"), sale_price_usd=Decimal("4.50")
+        branch=VILLA_LIBERTAD,
+        name="Broom",
+        cost_price_usd=Decimal("3.00"),
+        sale_price_usd=Decimal("4.50"),
     )
-    BranchInventoryFactory(product=product, current_stock=Decimal("10.000"))
+    BranchInventoryFactory(product=product, branch=VILLA_LIBERTAD, current_stock=Decimal("10.000"))
     return product.pk
 
 
@@ -143,7 +173,7 @@ def _ves(amount: str) -> PaymentInput:
 
 
 def test_sale_with_rounding_charges_whole_bolivars(supervisor: User, session: CashSession) -> None:
-    pricing_settings_service.update_settings(round_ves_up=True)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, round_ves_up=True)
     broom = _broom()
 
     # 4,50 $ × 150,30 = 676,35 → 677 Bs cada una.
@@ -165,11 +195,9 @@ def test_sale_with_rounding_charges_whole_bolivars(supervisor: User, session: Ca
 def test_sale_with_rounding_rejects_the_unrounded_amount(
     supervisor: User, session: CashSession
 ) -> None:
-    pricing_settings_service.update_settings(round_ves_up=True)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, round_ves_up=True)
     broom = _broom()
 
-    # 1.352,70 Bs es el total sin redondear: faltan 1,30 Bs, menos que la tolerancia de
-    # 0,01 $ (1,50 Bs), así que se acepta; con 1.350 Bs ya no.
     with pytest.raises(PaymentMismatchError):
         sale_service.create_sale(_sale(broom, "2", [_ves("1350.00")]), supervisor)
 

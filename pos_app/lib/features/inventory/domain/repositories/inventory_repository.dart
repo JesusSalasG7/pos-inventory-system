@@ -5,66 +5,80 @@ import 'package:pos_app/core/network/paginated.dart';
 import 'package:pos_app/features/inventory/domain/entities/inventory_movement.dart';
 import 'package:pos_app/features/inventory/domain/entities/product.dart';
 
-/// Contrato de catálogo, categorías, existencias y Kardex.
+/// Contrato de catálogo, categorías, existencias y Kardex por tienda.
 abstract interface class InventoryRepository {
-  /// Todas las categorías (también las inactivas), ordenadas por nombre.
-  Future<List<ProductCategory>> fetchCategories();
+  /// Todas las categorías de la tienda (también inactivas), ordenadas por nombre.
+  Future<List<ProductCategory>> fetchCategories({required String branchCode});
 
-  /// Crea una categoría activa (solo MANAGER). `icon` es su sticker (emoji);
-  /// vacío deja que la app le asigne un ícono.
-  Future<ProductCategory> createCategory(String name, {String icon = ''});
+  /// Crea una categoría activa en la tienda (solo MANAGER).
+  Future<ProductCategory> createCategory(
+    String name, {
+    required String branchCode,
+    String icon = '',
+  });
 
-  /// Cambia el nombre, el sticker o el estado de una categoría (solo MANAGER).
-  /// Las categorías no se borran: se desactivan.
+  /// Cambia el nombre, el sticker o el estado de una categoría de la tienda (solo MANAGER).
   Future<ProductCategory> updateCategory(
     int categoryId, {
+    required String branchCode,
     String? name,
     String? icon,
     bool? active,
   });
 
-  /// Todas las subcategorías (también las inactivas), ordenadas por nombre.
-  Future<List<ProductSubcategory>> fetchSubcategories();
+  /// Todas las subcategorías de la tienda (también inactivas), ordenadas por nombre.
+  Future<List<ProductSubcategory>> fetchSubcategories({required String branchCode});
 
-  /// Crea una subcategoría activa dentro de una categoría (solo MANAGER).
-  Future<ProductSubcategory> createSubcategory({required int categoryId, required String name});
+  /// Crea una subcategoría activa dentro de una categoría de la tienda (solo MANAGER).
+  Future<ProductSubcategory> createSubcategory({
+    required String branchCode,
+    required int categoryId,
+    required String name,
+  });
 
-  /// Cambia el nombre o el estado de una subcategoría (solo MANAGER). No se
-  /// borran: se desactivan. Tampoco cambian de categoría.
-  Future<ProductSubcategory> updateSubcategory(int subcategoryId, {String? name, bool? active});
+  /// Cambia el nombre o el estado de una subcategoría de la tienda (solo MANAGER).
+  Future<ProductSubcategory> updateSubcategory(
+    int subcategoryId, {
+    required String branchCode,
+    String? name,
+    bool? active,
+  });
 
-  /// Cantidad de productos activos de la sucursal en o por debajo de su stock mínimo.
+  /// Cantidad de productos activos de la tienda en o por debajo de su stock mínimo.
   Future<int> fetchLowStockCount({required String branchCode});
 
-  /// Catálogo completo (todas las páginas), ordenado por nombre.
-  Future<List<Product>> fetchProducts({bool onlyActive = false});
+  /// Catálogo completo de la tienda (todas las páginas), ordenado por nombre.
+  Future<List<Product>> fetchProducts({required String branchCode, bool onlyActive = false});
 
-  /// Existencias de la sucursal (todas las páginas).
+  /// Existencias de la tienda (todas las páginas).
   Future<List<BranchStock>> fetchBranchStock({required String branchCode});
 
-  /// Da de alta un producto en el catálogo global (solo MANAGER).
-  Future<Product> createProduct(ProductDraft draft);
+  /// Da de alta un producto en la tienda (solo MANAGER).
+  Future<Product> createProduct(ProductDraft draft, {required String branchCode});
 
-  /// Modifica un producto del catálogo global (solo MANAGER).
-  Future<Product> updateProduct(int productId, ProductDraft draft);
+  /// Modifica un producto de la tienda (solo MANAGER).
+  Future<Product> updateProduct(int productId, ProductDraft draft, {required String branchCode});
 
-  /// Activa o desactiva un producto (solo MANAGER). Los productos no se borran.
-  Future<Product> toggleProductActive(int productId);
+  /// Activa o desactiva un producto de la tienda (solo MANAGER).
+  Future<Product> toggleProductActive(int productId, {required String branchCode});
 
-  /// Configuración global de cómo se calcula el stock mínimo.
-  Future<InventorySettings> fetchInventorySettings();
+  /// Configuración de cómo se calcula el stock mínimo en la tienda.
+  Future<InventorySettings> fetchInventorySettings({required String branchCode});
 
-  /// Cambia entre stock mínimo manual y dinámico para todo el negocio (solo MANAGER).
-  Future<InventorySettings> updateInventorySettings({required MinimumStockMode minimumStockMode});
+  /// Cambia entre stock mínimo manual y dinámico en la tienda (solo MANAGER).
+  Future<InventorySettings> updateInventorySettings({
+    required String branchCode,
+    required MinimumStockMode minimumStockMode,
+  });
 
-  /// Cambia el stock mínimo de un producto en una sucursal (solo MANAGER).
+  /// Cambia el stock mínimo de un producto en la tienda (solo MANAGER).
   Future<BranchStock> setMinimumStock({
     required String branchCode,
     required int productId,
     required Decimal minimumStock,
   });
 
-  /// Página del Kardex de la sucursal, del movimiento más reciente al más antiguo.
+  /// Página del Kardex de la tienda, del movimiento más reciente al más antiguo.
   Future<Paginated<InventoryMovement>> fetchMovements({
     required String branchCode,
     required int page,
@@ -72,9 +86,7 @@ abstract interface class InventoryRepository {
     MovementType? type,
   });
 
-  /// Registra una entrada, una merma o un ajuste. En un ajuste, `quantity` es
-  /// el stock contado. Devuelve `null` si el ajuste coincide con el stock
-  /// actual: el backend no inserta ningún movimiento.
+  /// Registra una entrada, una merma o un ajuste en la tienda.
   Future<InventoryMovement?> registerMovement({
     required String branchCode,
     required int productId,

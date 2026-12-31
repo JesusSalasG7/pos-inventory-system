@@ -32,10 +32,11 @@ SESSIONS_URL = "/api/v1/cash-sessions/"
 
 @pytest.fixture
 def new_product() -> dict:
-    """Datos de alta de un producto en una categoría activa."""
+    """Datos de alta de un producto en una categoría activa de VILLA_LIBERTAD."""
     return {
+        "branch": VILLA_LIBERTAD,
         "name": "Detergent",
-        "category_id": CategoryFactory().pk,
+        "category_id": CategoryFactory(branch=VILLA_LIBERTAD).pk,
         "unit_of_measure": UnitOfMeasure.LITER,
         "cost_price_usd": Decimal("1.20"),
         "sale_price_usd": Decimal("2.00"),
@@ -49,15 +50,14 @@ def single_branch() -> str:
     return VILLA_LIBERTAD
 
 
-def test_create_branch_normalizes_code_and_stocks_existing_products() -> None:
-    products = [ProductFactory(), ProductFactory(active=False)]
+def test_create_branch_normalizes_code_and_starts_empty() -> None:
+    ProductFactory(branch=VILLA_LIBERTAD)
+    ProductFactory(branch=VILLA_LIBERTAD, active=False)
 
     branch = branch_service.create_branch(code="  centro ", name="  Sede Centro ")
 
     assert (branch.code, branch.name, branch.active) == ("CENTRO", "Sede Centro", True)
-    rows = BranchInventory.objects.filter(branch_id="CENTRO")
-    assert {row.product_id for row in rows} == {product.pk for product in products}
-    assert all(row.current_stock == 0 for row in rows)
+    assert not BranchInventory.objects.filter(branch_id="CENTRO").exists()
 
 
 @pytest.mark.parametrize(
@@ -88,14 +88,16 @@ def test_new_products_are_stocked_only_in_active_branches(new_product: dict) -> 
     assert {row.branch_id for row in rows} == {VILLA_LIBERTAD}
 
 
-def test_reactivating_a_branch_completes_its_inventory(new_product: dict) -> None:
+def test_reactivating_a_branch_completes_only_its_own_inventory(new_product: dict) -> None:
+    vl_product = product_service.create_product(**new_product)
+    la_product = ProductFactory(branch=LAS_AMERICAS)
     branch_service.update_branch(LAS_AMERICAS, active=False)
-    product = product_service.create_product(**new_product)
 
     branch = branch_service.update_branch(LAS_AMERICAS, active=True, name="Américas")
 
     assert (branch.active, branch.name) == (True, "Américas")
-    assert BranchInventory.objects.filter(product=product, branch_id=LAS_AMERICAS).exists()
+    assert BranchInventory.objects.filter(product=la_product, branch_id=LAS_AMERICAS).exists()
+    assert not BranchInventory.objects.filter(product=vl_product, branch_id=LAS_AMERICAS).exists()
 
 
 def test_branch_with_open_sessions_cannot_be_deactivated() -> None:
@@ -142,7 +144,7 @@ def test_single_branch_business_never_needs_to_choose(manager: User, single_bran
 def test_single_branch_business_through_api(
     api_client: APIClient, manager: User, single_branch: str
 ) -> None:
-    ProductFactory()
+    ProductFactory(branch=single_branch)
     branch_service.create_branch(code="TEMP", name="Temporal")
     branch_service.update_branch("TEMP", active=False)
     api_client.force_authenticate(manager)

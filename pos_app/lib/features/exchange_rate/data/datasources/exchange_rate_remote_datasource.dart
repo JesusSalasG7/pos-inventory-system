@@ -9,42 +9,58 @@ class ExchangeRateRemoteDataSource {
 
   final Dio _dio;
 
-  Future<ExchangeRateDto> fetchCurrent() async {
-    final response = await _dio.get<Map<String, dynamic>>('exchange-rates/current/');
+  Future<ExchangeRateDto> fetchCurrent({required String branchCode}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      'exchange-rates/current/',
+      queryParameters: {'branch': branchCode},
+    );
     return ExchangeRateDto.fromJson(response.data!);
   }
 
-  Future<Paginated<ExchangeRateDto>> fetchHistory({required int page}) async {
+  Future<Paginated<ExchangeRateDto>> fetchHistory({
+    required String branchCode,
+    required int page,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       'exchange-rates/',
-      queryParameters: {'page': page},
+      queryParameters: {'branch': branchCode, 'page': page},
     );
     return Paginated.fromJson(response.data!, ExchangeRateDto.fromJson);
   }
 
-  Future<ExchangeRateDto> register(Decimal rate) async {
+  Future<ExchangeRateDto> register(Decimal rate, {required String branchCode}) async {
     final response = await _dio.post<Map<String, dynamic>>(
       'exchange-rates/',
-      data: {'usd_to_ves_rate': rateToApi(rate)},
+      data: {'branch': branchCode, 'usd_to_ves_rate': rateToApi(rate)},
     );
     return ExchangeRateDto.fromJson(response.data!);
   }
 
   /// Devuelve la tasa activa y si la sincronización creó una nueva (HTTP 201).
-  Future<(ExchangeRateDto, bool)> syncBcv() async {
-    final response = await _dio.post<Map<String, dynamic>>('exchange-rates/bcv/sync/');
+  Future<(ExchangeRateDto, bool)> syncBcv({required String branchCode}) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      'exchange-rates/bcv/sync/',
+      queryParameters: {'branch': branchCode},
+    );
     return (ExchangeRateDto.fromJson(response.data!), response.statusCode == 201);
   }
 
-  Future<PricingSettingsDto> fetchPricingSettings() async {
-    final response = await _dio.get<Map<String, dynamic>>('pricing-settings/');
+  Future<PricingSettingsDto> fetchPricingSettings({required String branchCode}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      'pricing-settings/',
+      queryParameters: {'branch': branchCode},
+    );
     return PricingSettingsDto.fromJson(response.data!);
   }
 
-  Future<PricingSettingsDto> updatePricingSettings({String? rateMode, bool? roundVesUp}) async {
+  Future<PricingSettingsDto> updatePricingSettings({
+    required String branchCode,
+    String? rateMode,
+    bool? roundVesUp,
+  }) async {
     final response = await _dio.patch<Map<String, dynamic>>(
       'pricing-settings/',
-      data: {'rate_mode': ?rateMode, 'round_ves_up': ?roundVesUp},
+      data: {'branch': branchCode, 'rate_mode': ?rateMode, 'round_ves_up': ?roundVesUp},
     );
     return PricingSettingsDto.fromJson(response.data!);
   }

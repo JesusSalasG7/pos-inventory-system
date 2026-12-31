@@ -5,8 +5,8 @@ import 'package:pos_app/features/cash_session/domain/entities/cash_session.dart'
 import 'package:pos_app/features/cash_session/domain/entities/session_sales_report.dart';
 
 abstract interface class CashSessionRepository {
-  /// Caja abierta del usuario, o `null` si no tiene ninguna.
-  Future<CashSession?> fetchCurrent();
+  /// Caja abierta del usuario en la tienda indicada, o `null` si no tiene ninguna.
+  Future<CashSession?> fetchCurrent({required String branchCode});
 
   /// Abre una caja en la sucursal indicada con el fondo inicial en USD.
   Future<CashSession> open({required String branchCode, required Decimal openingFloat});

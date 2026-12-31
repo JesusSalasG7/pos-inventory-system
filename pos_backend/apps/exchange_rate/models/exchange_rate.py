@@ -1,4 +1,4 @@
-"""Histórico de la tasa de cambio USD → VES."""
+"""Histórico de la tasa de cambio USD → VES de cada sucursal."""
 
 from django.conf import settings
 from django.db import models
@@ -8,8 +8,15 @@ from core.enums import RateSource
 
 
 class ExchangeRate(models.Model):
-    """La tasa activa es siempre la fila más reciente; nunca se edita una existente."""
+    """La tasa activa de la sucursal es siempre su fila más reciente."""
 
+    branch = models.ForeignKey(
+        "branches.Branch",
+        to_field="code",
+        db_column="branch",
+        on_delete=models.PROTECT,
+        related_name="exchange_rates",
+    )
     # Cantidad de VES equivalente a 1 USD.
     usd_to_ves_rate = models.DecimalField(max_digits=14, decimal_places=4)
     # MANUAL la registra un MANAGER; BCV la registra la sincronización automática.
@@ -30,7 +37,10 @@ class ExchangeRate(models.Model):
         ordering = ["-created_at", "-id"]
         get_latest_by = "created_at"
         indexes = [
-            models.Index(fields=["-created_at"], name="exchange_rate_created_idx"),
+            models.Index(
+                fields=["branch", "-created_at", "-id"],
+                name="exchange_rate_branch_idx",
+            ),
         ]
         constraints = [
             models.CheckConstraint(
@@ -39,4 +49,6 @@ class ExchangeRate(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.usd_to_ves_rate} VES/USD ({self.created_at:%Y-%m-%d %H:%M})"
+        return (
+            f"{self.usd_to_ves_rate} VES/USD @ {self.branch_id} ({self.created_at:%Y-%m-%d %H:%M})"
+        )

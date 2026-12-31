@@ -15,7 +15,7 @@ from core.branch_scope import can_access_branch, has_all_branches_access, resolv
 from core.enums import Currency, Role
 from core.exceptions import BranchAccessDeniedError, DomainError, NoOpenSessionError, NotFoundError
 
-OPEN_SESSION_CONSTRAINT = "unique_open_cash_session_per_user"
+OPEN_SESSION_CONSTRAINT = "unique_open_cash_session_per_user_and_branch"
 
 
 def open_session(*, user: User, branch: str | None, opening_float: Decimal) -> CashSession:
@@ -31,7 +31,7 @@ def open_session(*, user: User, branch: str | None, opening_float: Decimal) -> C
     resolved_branch = resolve_branch(user, branch)
     _require_non_negative(opening_float, "opening_float")
 
-    existing = cash_session_repository.get_open_by_user(user.pk)
+    existing = cash_session_repository.get_open_by_user(user.pk, resolved_branch)
     if existing is not None:
         raise _already_open(existing)
 
@@ -44,31 +44,23 @@ def open_session(*, user: User, branch: str | None, opening_float: Decimal) -> C
     except IntegrityError as exc:
         if OPEN_SESSION_CONSTRAINT not in str(exc):
             raise
-        raise _already_open(cash_session_repository.get_open_by_user(user.pk)) from exc
+        raise _already_open(
+            cash_session_repository.get_open_by_user(user.pk, resolved_branch)
+        ) from exc
 
 
 def get_open_session(user: User, branch: str | None = None, *, lock: bool = False) -> CashSession:
-    """Devuelve la caja abierta del usuario.
+    """Devuelve la caja abierta del usuario en la sucursal indicada.
 
-    Lanza NoOpenSessionError (409) si no tiene ninguna o si la que tiene
-    pertenece a otra sucursal distinta de `branch`. Es el punto de entrada de
-    `sale_service` para verificar la caja antes de facturar.
-
-    Con `lock` bloquea la fila dentro de la transacción en curso: mientras se
-    registra una venta la caja no puede cerrarse, y el arqueo del cierre nunca
-    se calcula con una venta a medias.
+    Lanza NoOpenSessionError (409) si no tiene ninguna abierta en esa sucursal.
     """
     session = (
-        cash_session_repository.get_open_by_user(user.pk, lock=True)
+        cash_session_repository.get_open_by_user(user.pk, branch, lock=True)
         if lock
-        else cash_session_repository.get_open_by_user(user.pk)
+        else cash_session_repository.get_open_by_user(user.pk, branch)
     )
     if session is None:
-        raise NoOpenSessionError()
-    if branch is not None and session.branch_id != branch:
-        raise NoOpenSessionError(
-            meta={"requested_branch": branch, "open_session_branch": session.branch_id}
-        )
+        raise NoOpenSessionError(meta={"requested_branch": branch} if branch else None)
     return session
 
 
@@ -130,7 +122,7 @@ def close_session(
         _require_owner_or_manager(session, user)
         _require_open(session)
 
-        rate = exchange_rate_service.get_active_rate()
+        rate = exchange_rate_service.get_active_rate(session.branch_id)
         difference_usd = cash_count_service.calculate_difference(
             session,
             counted_amount_usd=counted_amount_usd,

@@ -8,23 +8,17 @@ part of 'rate_history_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Tasa oficial del BCV, solo como referencia. Reutiliza el caché local durante
-/// [bcvRateCacheTtl] y, si falla la red, devuelve la última guardada marcada como
-/// desactualizada (`isStale: true`).
+/// Tasa oficial del BCV, compartida entre tiendas como referencia.
 
 @ProviderFor(bcvRate)
 final bcvRateProvider = BcvRateProvider._();
 
-/// Tasa oficial del BCV, solo como referencia. Reutiliza el caché local durante
-/// [bcvRateCacheTtl] y, si falla la red, devuelve la última guardada marcada como
-/// desactualizada (`isStale: true`).
+/// Tasa oficial del BCV, compartida entre tiendas como referencia.
 
 final class BcvRateProvider
     extends $FunctionalProvider<AsyncValue<BcvRate>, BcvRate, FutureOr<BcvRate>>
     with $FutureModifier<BcvRate>, $FutureProvider<BcvRate> {
-  /// Tasa oficial del BCV, solo como referencia. Reutiliza el caché local durante
-  /// [bcvRateCacheTtl] y, si falla la red, devuelve la última guardada marcada como
-  /// desactualizada (`isStale: true`).
+  /// Tasa oficial del BCV, compartida entre tiendas como referencia.
   BcvRateProvider._()
     : super(
         from: null,
@@ -52,15 +46,15 @@ final class BcvRateProvider
 
 String _$bcvRateHash() => r'26306a16bcfcd5893efe6fe8e907347f1d05d3cc';
 
-/// Histórico de tasas, cargado página a página.
+/// Histórico de tasas de la tienda activa, cargado página a página.
 
 @ProviderFor(RateHistory)
 final rateHistoryProvider = RateHistoryProvider._();
 
-/// Histórico de tasas, cargado página a página.
+/// Histórico de tasas de la tienda activa, cargado página a página.
 final class RateHistoryProvider
     extends $AsyncNotifierProvider<RateHistory, PagedList<ExchangeRate>> {
-  /// Histórico de tasas, cargado página a página.
+  /// Histórico de tasas de la tienda activa, cargado página a página.
   RateHistoryProvider._()
     : super(
         from: null,
@@ -80,9 +74,9 @@ final class RateHistoryProvider
   RateHistory create() => RateHistory();
 }
 
-String _$rateHistoryHash() => r'019774b47e17407afcac131bfb91158f4422bc65';
+String _$rateHistoryHash() => r'abf4254f153c6b7a5396f396e1681846027c375b';
 
-/// Histórico de tasas, cargado página a página.
+/// Histórico de tasas de la tienda activa, cargado página a página.
 
 abstract class _$RateHistory extends $AsyncNotifier<PagedList<ExchangeRate>> {
   FutureOr<PagedList<ExchangeRate>> build();

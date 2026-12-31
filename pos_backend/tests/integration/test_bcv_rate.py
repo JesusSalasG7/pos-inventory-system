@@ -11,9 +11,14 @@ from rest_framework.test import APIClient
 from apps.auth.models import User
 from apps.exchange_rate.domain.dtos import BcvRate
 from apps.exchange_rate.models import ExchangeRate
-from apps.exchange_rate.services import bcv_rate_service, exchange_rate_service
-from core.enums import RateSource
+from apps.exchange_rate.services import (
+    bcv_rate_service,
+    exchange_rate_service,
+    pricing_settings_service,
+)
+from core.enums import RateMode, RateSource
 from core.exceptions import DomainError
+from tests.factories import LAS_AMERICAS, VILLA_LIBERTAD
 
 pytestmark = pytest.mark.django_db
 
@@ -75,41 +80,44 @@ NEXT_BCV_RATE = BcvRate(
 
 def test_sync_registers_bcv_rate_as_active() -> None:
     with _patch_fetch(return_value=BCV_RATE):
-        created = bcv_rate_service.sync_active_rate()
+        created = bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
 
     assert created is not None
+    assert created.branch_id == VILLA_LIBERTAD
     assert created.usd_to_ves_rate == Decimal("872.3927")
     assert created.source == RateSource.BCV
     assert created.effective_date == date(2026, 10, 6)
     assert created.created_by is None
-    assert exchange_rate_service.get_active_rate() == created
+    assert exchange_rate_service.get_active_rate(VILLA_LIBERTAD) == created
 
 
 def test_sync_does_nothing_while_bcv_does_not_change() -> None:
     with _patch_fetch(return_value=BCV_RATE):
-        bcv_rate_service.sync_active_rate()
-        assert bcv_rate_service.sync_active_rate() is None
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
+        assert bcv_rate_service.sync_active_rate(VILLA_LIBERTAD) is None
 
-    assert ExchangeRate.objects.count() == 1
+    assert ExchangeRate.objects.filter(branch_id=VILLA_LIBERTAD).count() == 1
 
 
 def test_sync_registers_each_new_bcv_publication() -> None:
     with _patch_fetch(return_value=BCV_RATE):
-        bcv_rate_service.sync_active_rate()
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
     with _patch_fetch(return_value=NEXT_BCV_RATE):
-        created = bcv_rate_service.sync_active_rate()
+        created = bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
 
     assert created.effective_date == date(2026, 10, 7)
-    assert exchange_rate_service.get_active_rate().usd_to_ves_rate == Decimal("875.1000")
-    assert ExchangeRate.objects.count() == 2
+    assert exchange_rate_service.get_active_rate(VILLA_LIBERTAD).usd_to_ves_rate == Decimal(
+        "875.1000"
+    )
+    assert ExchangeRate.objects.filter(branch_id=VILLA_LIBERTAD).count() == 2
 
 
 def test_same_rate_on_a_new_day_is_registered() -> None:
     same_rate_next_day = BcvRate(rate=BCV_RATE.rate, updated_at=NEXT_BCV_RATE.updated_at)
     with _patch_fetch(return_value=BCV_RATE):
-        bcv_rate_service.sync_active_rate()
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
     with _patch_fetch(return_value=same_rate_next_day):
-        created = bcv_rate_service.sync_active_rate()
+        created = bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
 
     assert created is not None
     assert created.effective_date == date(2026, 10, 7)
@@ -117,37 +125,45 @@ def test_same_rate_on_a_new_day_is_registered() -> None:
 
 def test_manual_rate_stays_active_until_bcv_publishes_a_new_one(manager: User) -> None:
     with _patch_fetch(return_value=BCV_RATE):
-        bcv_rate_service.sync_active_rate()
-    manual = exchange_rate_service.register_rate(usd_to_ves_rate=Decimal("900"), user=manager)
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
+    manual = exchange_rate_service.register_rate(
+        branch=VILLA_LIBERTAD, usd_to_ves_rate=Decimal("900"), user=manager
+    )
     assert manual.source == RateSource.MANUAL
 
     # El BCV no cambió: la tasa manual del gerente se respeta.
     with _patch_fetch(return_value=BCV_RATE):
-        assert bcv_rate_service.sync_active_rate() is None
-    assert exchange_rate_service.get_active_rate() == manual
+        assert bcv_rate_service.sync_active_rate(VILLA_LIBERTAD) is None
+    assert exchange_rate_service.get_active_rate(VILLA_LIBERTAD) == manual
 
     # El BCV publica una tasa nueva: reemplaza a la manual.
     with _patch_fetch(return_value=NEXT_BCV_RATE):
-        bcv_rate_service.sync_active_rate()
-    assert exchange_rate_service.get_active_rate().source == RateSource.BCV
+        bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
+    assert exchange_rate_service.get_active_rate(VILLA_LIBERTAD).source == RateSource.BCV
 
 
 def test_sync_registers_nothing_when_bcv_is_unavailable(manager: User) -> None:
-    manual = exchange_rate_service.register_rate(usd_to_ves_rate=Decimal("900"), user=manager)
+    manual = exchange_rate_service.register_rate(
+        branch=VILLA_LIBERTAD, usd_to_ves_rate=Decimal("900"), user=manager
+    )
 
     with _patch_fetch(side_effect=ValueError("respuesta inesperada")):
         with pytest.raises(DomainError) as exc_info:
-            bcv_rate_service.sync_active_rate()
+            bcv_rate_service.sync_active_rate(VILLA_LIBERTAD)
 
     assert exc_info.value.code == "bcv_rate_unavailable"
     assert exc_info.value.status_code == 503
-    assert exchange_rate_service.get_active_rate() == manual
+    assert exchange_rate_service.get_active_rate(VILLA_LIBERTAD) == manual
 
 
 def test_sync_command(capsys: pytest.CaptureFixture[str]) -> None:
+    # LAS_AMERICAS en modo MANUAL no se actualiza con el comando global.
+    pricing_settings_service.update_settings(LAS_AMERICAS, rate_mode=RateMode.MANUAL)
     with _patch_fetch(return_value=BCV_RATE):
         call_command("sync_bcv_rate")
         output = capsys.readouterr().out
+        assert VILLA_LIBERTAD in output
+        assert LAS_AMERICAS not in output
         assert "872.3927" in output
         assert "06/10/2026" in output
         call_command("sync_bcv_rate")
@@ -163,21 +179,23 @@ def test_sync_endpoint(api_client: APIClient, manager: User, supervisor: User) -
 
     api_client.force_authenticate(manager)
     with _patch_fetch(return_value=BCV_RATE):
-        created = api_client.post(SYNC_URL)
-        unchanged = api_client.post(SYNC_URL)
+        created = api_client.post(f"{SYNC_URL}?branch={VILLA_LIBERTAD}")
+        unchanged = api_client.post(f"{SYNC_URL}?branch={VILLA_LIBERTAD}")
 
     assert created.status_code == 201
+    assert created.data["branch"] == VILLA_LIBERTAD
     assert created.data["source"] == "BCV"
     assert created.data["effective_date"] == "2026-10-06"
     assert created.data["created_by"] is None
     assert unchanged.status_code == 200
     assert unchanged.data["id"] == created.data["id"]
 
-    current = api_client.get(CURRENT_URL)
+    current = api_client.get(CURRENT_URL, {"branch": VILLA_LIBERTAD})
     assert current.data["usd_to_ves_rate"] == "872.3927"
+    assert api_client.get(CURRENT_URL, {"branch": LAS_AMERICAS}).status_code == 409
 
     with _patch_fetch(side_effect=ValueError("x")):
-        failed = api_client.post(SYNC_URL)
+        failed = api_client.post(f"{SYNC_URL}?branch={VILLA_LIBERTAD}")
     assert failed.status_code == 503
     assert failed.data["code"] == "bcv_rate_unavailable"
 
@@ -185,9 +203,12 @@ def test_sync_endpoint(api_client: APIClient, manager: User, supervisor: User) -
 def test_manual_rate_reports_its_source(api_client: APIClient, manager: User) -> None:
     api_client.force_authenticate(manager)
 
-    response = api_client.post(RATES_URL, {"usd_to_ves_rate": "900"}, format="json")
+    response = api_client.post(
+        RATES_URL, {"branch": VILLA_LIBERTAD, "usd_to_ves_rate": "900"}, format="json"
+    )
 
     assert response.status_code == 201
+    assert response.data["branch"] == VILLA_LIBERTAD
     assert response.data["source"] == "MANUAL"
     assert response.data["effective_date"] is None
     assert response.data["created_by"] == manager.pk

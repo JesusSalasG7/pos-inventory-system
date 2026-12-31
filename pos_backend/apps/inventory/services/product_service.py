@@ -1,4 +1,4 @@
-"""Reglas de negocio del catálogo de productos."""
+"""Reglas de negocio del catálogo de productos de cada sucursal."""
 
 from collections.abc import Iterable
 from decimal import Decimal
@@ -6,7 +6,6 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import QuerySet
 
-from apps.branches.services import branch_service
 from apps.inventory.models import Product
 from apps.inventory.repositories import branch_inventory_repository, product_repository
 from apps.inventory.services import category_service, subcategory_service
@@ -27,14 +26,16 @@ PRICE_FIELDS = ("cost_price_usd", "sale_price_usd")
 
 
 def list_products(
+    branch: str,
     *,
     only_active: bool = False,
     category_id: int | None = None,
     subcategory_id: int | None = None,
     search: str | None = None,
 ) -> QuerySet[Product]:
-    """Lista el catálogo aplicando los filtros recibidos."""
+    """Lista el catálogo de la sucursal aplicando los filtros recibidos."""
     return product_repository.list_products(
+        branch,
         only_active=only_active,
         category_id=category_id,
         subcategory_id=subcategory_id,
@@ -42,26 +43,26 @@ def list_products(
     )
 
 
-def get_product(product_id: int) -> Product:
-    """Devuelve el producto o lanza NotFoundError `product_not_found` (404)."""
-    product = product_repository.get_by_id(product_id)
+def get_product(product_id: int, *, branch: str) -> Product:
+    """Devuelve el producto de la sucursal o lanza NotFoundError `product_not_found` (404)."""
+    product = product_repository.get_by_id(product_id, branch=branch)
     if product is None:
         raise NotFoundError(
-            "El producto no existe.", code="product_not_found", meta={"product_id": product_id}
+            "El producto no existe.",
+            code="product_not_found",
+            meta={"product_id": product_id, "branch": branch},
         )
     return product
 
 
-def get_active_products(product_ids: Iterable[int]) -> dict[int, Product]:
-    """Devuelve los productos activos indexados por id.
+def get_active_products(branch: str, product_ids: Iterable[int]) -> dict[int, Product]:
+    """Devuelve los productos activos de la sucursal indexados por id.
 
-    Si falta alguno de los ids solicitados (no existe o está inactivo) lanza
-    InactiveProductError con los ids faltantes en `meta`.
-
-    Es el punto de entrada de `sale_service` para obtener precios confiables.
+    Si falta alguno de los ids solicitados (no existe en la sucursal o está
+    inactivo) lanza InactiveProductError con los ids faltantes en `meta`.
     """
     requested = set(product_ids)
-    products = product_repository.get_active_by_ids(requested)
+    products = product_repository.get_active_by_ids(branch, requested)
     missing = sorted(requested - products.keys())
     if missing:
         raise InactiveProductError(meta={"product_ids": missing})
@@ -70,6 +71,7 @@ def get_active_products(product_ids: Iterable[int]) -> dict[int, Product]:
 
 def create_product(
     *,
+    branch: str,
     name: str,
     category_id: int,
     unit_of_measure: UnitOfMeasure,
@@ -77,23 +79,16 @@ def create_product(
     sale_price_usd: Decimal,
     subcategory_id: int | None = None,
 ) -> Product:
-    """Crea un producto.
-
-    Pasos:
-    1. Validar el nombre (no vacío y no repetido), que la categoría exista y
-       esté activa, que la subcategoría (opcional) esté activa y sea de esa
-       categoría, y que los precios no sean negativos.
-    2. Dentro de `transaction.atomic()`: crear el producto y sus filas de
-       BranchInventory en stock cero para cada sucursal activa.
-    """
-    name = _clean_name(name)
-    category_service.require_active(category_id)
+    """Crea un producto dentro de una sucursal con su fila de inventario en cero."""
+    name = _clean_name(branch, name)
+    category_service.require_active(category_id, branch=branch)
     if subcategory_id is not None:
-        subcategory_service.require_active_in_category(subcategory_id, category_id)
+        subcategory_service.require_active_in_category(subcategory_id, category_id, branch=branch)
     _require_non_negative_prices(cost_price_usd=cost_price_usd, sale_price_usd=sale_price_usd)
 
     with transaction.atomic():
         product = product_repository.create(
+            branch=branch,
             name=name,
             category_id=category_id,
             subcategory_id=subcategory_id,
@@ -101,22 +96,22 @@ def create_product(
             cost_price_usd=cost_price_usd,
             sale_price_usd=sale_price_usd,
         )
-        branch_inventory_repository.create_for_branches(product, branch_service.get_active_codes())
+        branch_inventory_repository.create_for_branches(product, [branch])
     return product
 
 
-def update_product(product_id: int, **fields: object) -> Product:
-    """Actualiza datos del producto. Los cambios de precio no afectan ventas pasadas."""
+def update_product(product_id: int, *, branch: str, **fields: object) -> Product:
+    """Actualiza datos del producto de la sucursal. No afecta ventas pasadas ni otras sedes."""
     unknown = fields.keys() - EDITABLE_FIELDS
     if unknown:
         raise ValueError(f"Campos no editables: {sorted(unknown)}")
 
-    product = get_product(product_id)
+    product = get_product(product_id, branch=branch)
     if "name" in fields:
-        fields["name"] = _clean_name(str(fields["name"]), exclude_id=product.pk)
+        fields["name"] = _clean_name(branch, str(fields["name"]), exclude_id=product.pk)
     # Un producto puede conservar una categoría desactivada, pero no pasar a una.
     if "category_id" in fields and fields["category_id"] != product.category_id:
-        category_service.require_active(int(fields["category_id"]))
+        category_service.require_active(int(fields["category_id"]), branch=branch)
     _resolve_subcategory(product, fields)
     _require_non_negative_prices(**{f: fields[f] for f in PRICE_FIELDS if f in fields})
     if not fields:
@@ -124,20 +119,14 @@ def update_product(product_id: int, **fields: object) -> Product:
     return product_repository.update(product, **fields)
 
 
-def toggle_active(product_id: int) -> Product:
-    """Invierte el estado activo/inactivo. Un producto inactivo no puede venderse."""
-    product = get_product(product_id)
+def toggle_active(product_id: int, *, branch: str) -> Product:
+    """Invierte el estado activo/inactivo del producto de la sucursal."""
+    product = get_product(product_id, branch=branch)
     return product_repository.set_active(product, not product.active)
 
 
 def _resolve_subcategory(product: Product, fields: dict[str, object]) -> None:
-    """Deja en `fields` una subcategoría coherente con la categoría final del producto.
-
-    - Una subcategoría nueva debe estar activa y ser de la categoría final.
-    - Si cambia la categoría y no se indica subcategoría, la anterior se quita:
-      pertenecía a la otra categoría.
-    - Conservar la que ya tenía, aunque esté desactivada, siempre se permite.
-    """
+    """Deja en `fields` una subcategoría coherente con la categoría y sucursal del producto."""
     category_id = int(fields.get("category_id", product.category_id))
     category_changed = category_id != product.category_id
     if "subcategory_id" not in fields:
@@ -148,16 +137,18 @@ def _resolve_subcategory(product: Product, fields: dict[str, object]) -> None:
     if subcategory_id is None:
         return
     if category_changed or subcategory_id != product.subcategory_id:
-        subcategory_service.require_active_in_category(int(subcategory_id), category_id)
+        subcategory_service.require_active_in_category(
+            int(subcategory_id), category_id, branch=product.branch_id
+        )
 
 
-def _clean_name(name: str, *, exclude_id: int | None = None) -> str:
+def _clean_name(branch: str, name: str, *, exclude_id: int | None = None) -> str:
     name = name.strip()
     if not name:
         raise DomainError(
             "El nombre del producto es obligatorio.", code="invalid_name", status_code=422
         )
-    if product_repository.exists_by_name(name, exclude_id=exclude_id):
+    if product_repository.exists_by_name(branch, name, exclude_id=exclude_id):
         raise DomainError(
             "Ya existe un producto con ese nombre.",
             code="product_name_taken",

@@ -66,14 +66,14 @@ def create_invoice(data: CreatePurchaseInvoiceInput, *, user: User) -> PurchaseI
             meta={"product_ids": duplicates},
         )
 
-    products = product_service.get_active_products(product_ids)
+    products = product_service.get_active_products(data.branch, product_ids)
     rate_used: Decimal | None = None
     if data.currency == Currency.VES:
-        # Los costos en bolívares siempre usan la tasa del BCV del día,
+        # Los costos en bolívares siempre usan la tasa del BCV de la sucursal,
         # nunca la tasa manual de venta (misma regla que el resto del sistema).
-        rate_used = bcv_rate_service.get_cost_rate()
+        rate_used = bcv_rate_service.get_cost_rate(data.branch)
         if rate_used is None:
-            rate_used = exchange_rate_service.get_active_rate().usd_to_ves_rate
+            rate_used = exchange_rate_service.get_active_rate(data.branch).usd_to_ves_rate
 
     prepared_lines: list[tuple[PurchaseInvoiceItem, bool, Decimal | None]] = []
     total_usd = ZERO_MONEY
@@ -180,7 +180,7 @@ def create_invoice(data: CreatePurchaseInvoiceInput, *, user: User) -> PurchaseI
             if new_sale_price is not None and new_sale_price != item.previous_sale_price_usd:
                 changes["sale_price_usd"] = new_sale_price
             if changes:
-                product_service.update_product(item.product_id, **changes)
+                product_service.update_product(item.product_id, branch=data.branch, **changes)
 
         purchase_invoice_repository.bulk_create_items(items_to_create)
 

@@ -153,7 +153,9 @@ def test_create_ves_invoice_converts_with_bcv_rate_and_lists_history(
 def test_ves_invoice_without_rate_and_duplicates_are_rejected(
     api_client: APIClient, manager: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("apps.exchange_rate.services.bcv_rate_service.get_cost_rate", lambda: None)
+    monkeypatch.setattr(
+        "apps.exchange_rate.services.bcv_rate_service.get_cost_rate", lambda _branch: None
+    )
     product = ProductFactory()
     api_client.force_authenticate(manager)
 

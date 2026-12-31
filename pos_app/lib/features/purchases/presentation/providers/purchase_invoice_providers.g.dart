@@ -41,7 +41,7 @@ final class PurchaseInvoiceHistoryProvider
 }
 
 String _$purchaseInvoiceHistoryHash() =>
-    r'f76b7c5e1694b7454cba3cfbdcd7866a5d20f94d';
+    r'd54062fbe63b60cb393d10ef4d5786f323a01919';
 
 /// Historial de facturas de compra de la sucursal activa, página a página.
 

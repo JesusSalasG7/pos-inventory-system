@@ -25,9 +25,11 @@ class ExchangeRateRepositoryImpl implements ExchangeRateRepository {
   final ExchangeRateRemoteDataSource _remote;
 
   @override
-  Future<ExchangeRate?> fetchActive() async {
+  Future<ExchangeRate?> fetchActive({required String branchCode}) async {
     try {
-      return await Failure.guard(() async => (await _remote.fetchCurrent()).toEntity());
+      return await Failure.guard(
+        () async => (await _remote.fetchCurrent(branchCode: branchCode)).toEntity(),
+      );
     } on Failure catch (failure) {
       if (failure.code == notSetCode) return null;
       rethrow;
@@ -35,34 +37,45 @@ class ExchangeRateRepositoryImpl implements ExchangeRateRepository {
   }
 
   @override
-  Future<Paginated<ExchangeRate>> fetchHistory({required int page}) {
+  Future<Paginated<ExchangeRate>> fetchHistory({required String branchCode, required int page}) {
     return Failure.guard(
-      () async => (await _remote.fetchHistory(page: page)).map((dto) => dto.toEntity()),
+      () async => (await _remote.fetchHistory(branchCode: branchCode, page: page)).map(
+        (dto) => dto.toEntity(),
+      ),
     );
   }
 
   @override
-  Future<ExchangeRate> registerRate(Decimal rate) {
-    return Failure.guard(() async => (await _remote.register(rate)).toEntity());
+  Future<ExchangeRate> registerRate(Decimal rate, {required String branchCode}) {
+    return Failure.guard(
+      () async => (await _remote.register(rate, branchCode: branchCode)).toEntity(),
+    );
   }
 
   @override
-  Future<BcvSyncResult> syncWithBcv() {
+  Future<BcvSyncResult> syncWithBcv({required String branchCode}) {
     return Failure.guard(() async {
-      final (dto, changed) = await _remote.syncBcv();
+      final (dto, changed) = await _remote.syncBcv(branchCode: branchCode);
       return BcvSyncResult(rate: dto.toEntity(), changed: changed);
     });
   }
 
   @override
-  Future<PricingSettings> fetchPricingSettings() {
-    return Failure.guard(() async => (await _remote.fetchPricingSettings()).toEntity());
+  Future<PricingSettings> fetchPricingSettings({required String branchCode}) {
+    return Failure.guard(
+      () async => (await _remote.fetchPricingSettings(branchCode: branchCode)).toEntity(),
+    );
   }
 
   @override
-  Future<PricingSettings> updatePricingSettings({RateMode? rateMode, bool? roundVesUp}) {
+  Future<PricingSettings> updatePricingSettings({
+    required String branchCode,
+    RateMode? rateMode,
+    bool? roundVesUp,
+  }) {
     return Failure.guard(() async {
       final dto = await _remote.updatePricingSettings(
+        branchCode: branchCode,
         rateMode: rateMode?.apiValue,
         roundVesUp: roundVesUp,
       );

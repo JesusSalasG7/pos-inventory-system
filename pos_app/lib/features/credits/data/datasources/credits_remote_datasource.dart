@@ -110,10 +110,14 @@ class CreditsRemoteDataSource {
       'approval_reference': payment.approvalReference.trim(),
   };
 
-  Future<CreditPaymentDto> registerPayment(int customerId, NewCreditPayment payment) async {
+  Future<CreditPaymentDto> registerPayment(
+    int customerId,
+    NewCreditPayment payment, {
+    required String branchCode,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       'customers/$customerId/payments/',
-      data: paymentBody(payment),
+      data: {'branch': branchCode, ...paymentBody(payment)},
     );
     return CreditPaymentDto.fromJson(response.data!);
   }

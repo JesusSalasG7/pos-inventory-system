@@ -80,11 +80,11 @@ def create_for_branches(product: Product, branches: Iterable[str]) -> list[Branc
 
 
 def create_missing_for_branch(branch: str) -> None:
-    """Crea en stock cero las filas de la sucursal para los productos que no la tengan."""
+    """Crea en stock cero las filas de la sucursal para sus productos que no la tengan."""
     BranchInventory.objects.bulk_create(
         [
             BranchInventory(product_id=product_id, branch_id=branch)
-            for product_id in Product.objects.values_list("pk", flat=True)
+            for product_id in Product.objects.filter(branch_id=branch).values_list("pk", flat=True)
         ],
         ignore_conflicts=True,
     )

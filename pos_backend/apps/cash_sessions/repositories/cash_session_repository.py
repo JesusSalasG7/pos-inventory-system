@@ -9,12 +9,17 @@ from apps.auth.models import User
 from apps.cash_sessions.models import CashSession
 
 
-def get_open_by_user(user_id: int, *, lock: bool = False) -> CashSession | None:
-    """Devuelve la caja abierta del usuario (`closed_at IS NULL`), o None.
+def get_open_by_user(
+    user_id: int, branch: str | None = None, *, lock: bool = False
+) -> CashSession | None:
+    """Devuelve la caja abierta del usuario en la sucursal (o cualquiera si se omite).
 
     Con `lock` la bloquea con `select_for_update`; requiere `transaction.atomic()`.
     """
     queryset = CashSession.objects.filter(user_id=user_id, closed_at__isnull=True)
+    if branch is not None:
+        queryset = queryset.filter(branch_id=branch)
+    queryset = queryset.order_by("-opened_at", "-id")
     if lock:
         queryset = queryset.select_for_update()
     return queryset.first()

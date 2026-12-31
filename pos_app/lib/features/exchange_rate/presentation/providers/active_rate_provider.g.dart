@@ -8,30 +8,27 @@ part of 'active_rate_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Tasa activa del backend con su origen y el día al que corresponde; `null`
-/// si todavía no hay ninguna.
+/// Tasa activa de la tienda actual con su origen y día; `null` si aún no tiene.
 ///
-/// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
-/// consultas repetidas. Si falla la red, devuelve la última tasa guardada
-/// marcada con `isStale: true`.
+/// Reutiliza el caché local por tienda dentro de [cacheTtl] para evitar
+/// consultas repetidas. Si falla la red, devuelve la última guardada marcada
+/// con `isStale: true`.
 
 @ProviderFor(ActiveExchangeRate)
 final activeExchangeRateProvider = ActiveExchangeRateProvider._();
 
-/// Tasa activa del backend con su origen y el día al que corresponde; `null`
-/// si todavía no hay ninguna.
+/// Tasa activa de la tienda actual con su origen y día; `null` si aún no tiene.
 ///
-/// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
-/// consultas repetidas. Si falla la red, devuelve la última tasa guardada
-/// marcada con `isStale: true`.
+/// Reutiliza el caché local por tienda dentro de [cacheTtl] para evitar
+/// consultas repetidas. Si falla la red, devuelve la última guardada marcada
+/// con `isStale: true`.
 final class ActiveExchangeRateProvider
     extends $AsyncNotifierProvider<ActiveExchangeRate, ExchangeRate?> {
-  /// Tasa activa del backend con su origen y el día al que corresponde; `null`
-  /// si todavía no hay ninguna.
+  /// Tasa activa de la tienda actual con su origen y día; `null` si aún no tiene.
   ///
-  /// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
-  /// consultas repetidas. Si falla la red, devuelve la última tasa guardada
-  /// marcada con `isStale: true`.
+  /// Reutiliza el caché local por tienda dentro de [cacheTtl] para evitar
+  /// consultas repetidas. Si falla la red, devuelve la última guardada marcada
+  /// con `isStale: true`.
   ActiveExchangeRateProvider._()
     : super(
         from: null,
@@ -52,14 +49,13 @@ final class ActiveExchangeRateProvider
 }
 
 String _$activeExchangeRateHash() =>
-    r'718cb7784aab51033be181b404b501856a275b26';
+    r'7753892336f1ebb4368a7655f99b82f3e1c83832';
 
-/// Tasa activa del backend con su origen y el día al que corresponde; `null`
-/// si todavía no hay ninguna.
+/// Tasa activa de la tienda actual con su origen y día; `null` si aún no tiene.
 ///
-/// Reutiliza la tasa guardada mientras esté dentro de [cacheTtl] para evitar
-/// consultas repetidas. Si falla la red, devuelve la última tasa guardada
-/// marcada con `isStale: true`.
+/// Reutiliza el caché local por tienda dentro de [cacheTtl] para evitar
+/// consultas repetidas. Si falla la red, devuelve la última guardada marcada
+/// con `isStale: true`.
 
 abstract class _$ActiveExchangeRate extends $AsyncNotifier<ExchangeRate?> {
   FutureOr<ExchangeRate?> build();
@@ -79,24 +75,15 @@ abstract class _$ActiveExchangeRate extends $AsyncNotifier<ExchangeRate?> {
   }
 }
 
-/// Valor de la tasa activa (VES por 1 USD); `null` si no hay ninguna.
-///
-/// Toda conversión USD → VES de la UI la lee de aquí, salvo cuando se pasa una
-/// tasa congelada (comprobantes e historial de ventas).
+/// Valor de la tasa activa de la tienda actual (VES por 1 USD); `null` si no hay.
 
 @ProviderFor(ActiveRate)
 final activeRateProvider = ActiveRateProvider._();
 
-/// Valor de la tasa activa (VES por 1 USD); `null` si no hay ninguna.
-///
-/// Toda conversión USD → VES de la UI la lee de aquí, salvo cuando se pasa una
-/// tasa congelada (comprobantes e historial de ventas).
+/// Valor de la tasa activa de la tienda actual (VES por 1 USD); `null` si no hay.
 final class ActiveRateProvider
     extends $AsyncNotifierProvider<ActiveRate, Decimal?> {
-  /// Valor de la tasa activa (VES por 1 USD); `null` si no hay ninguna.
-  ///
-  /// Toda conversión USD → VES de la UI la lee de aquí, salvo cuando se pasa una
-  /// tasa congelada (comprobantes e historial de ventas).
+  /// Valor de la tasa activa de la tienda actual (VES por 1 USD); `null` si no hay.
   ActiveRateProvider._()
     : super(
         from: null,
@@ -118,10 +105,7 @@ final class ActiveRateProvider
 
 String _$activeRateHash() => r'feda224e2e4d1077893bc706fb412e9978006aed';
 
-/// Valor de la tasa activa (VES por 1 USD); `null` si no hay ninguna.
-///
-/// Toda conversión USD → VES de la UI la lee de aquí, salvo cuando se pasa una
-/// tasa congelada (comprobantes e historial de ventas).
+/// Valor de la tasa activa de la tienda actual (VES por 1 USD); `null` si no hay.
 
 abstract class _$ActiveRate extends $AsyncNotifier<Decimal?> {
   FutureOr<Decimal?> build();

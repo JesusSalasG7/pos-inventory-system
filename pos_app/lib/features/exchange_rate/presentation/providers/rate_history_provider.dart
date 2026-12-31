@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_app/core/errors/failure.dart';
 import 'package:pos_app/core/network/api_exception.dart';
 import 'package:pos_app/core/network/paged_list.dart';
+import 'package:pos_app/core/session/active_branch_provider.dart';
 import 'package:pos_app/features/exchange_rate/data/repositories/exchange_rate_repository_impl.dart';
 import 'package:pos_app/features/exchange_rate/domain/entities/exchange_rate.dart';
 import 'package:pos_app/features/exchange_rate/presentation/providers/rate_change_notice_provider.dart';
@@ -20,9 +21,7 @@ void refreshBcvRate(WidgetRef ref) {
   ref.invalidate(bcvRateProvider);
 }
 
-/// Tasa oficial del BCV, solo como referencia. Reutiliza el caché local durante
-/// [bcvRateCacheTtl] y, si falla la red, devuelve la última guardada marcada como
-/// desactualizada (`isStale: true`).
+/// Tasa oficial del BCV, compartida entre tiendas como referencia.
 @riverpod
 Future<BcvRate> bcvRate(Ref ref) async {
   final storage = ref.read(rateNoticeStorageProvider);
@@ -49,14 +48,18 @@ Future<BcvRate> bcvRate(Ref ref) async {
   }
 }
 
-/// Histórico de tasas, cargado página a página.
+/// Histórico de tasas de la tienda activa, cargado página a página.
 @riverpod
 class RateHistory extends _$RateHistory {
   bool _loadingMore = false;
 
   @override
   Future<PagedList<ExchangeRate>> build() async {
-    final page = await ref.watch(exchangeRateRepositoryProvider).fetchHistory(page: 1);
+    final branch = ref.watch(activeBranchProvider);
+    if (branch == null) return const PagedList(items: [], totalCount: 0, nextPage: null);
+    final page = await ref
+        .watch(exchangeRateRepositoryProvider)
+        .fetchHistory(branchCode: branch.code, page: 1);
     ref.keepAlive();
     return PagedList.first(page);
   }
@@ -64,10 +67,13 @@ class RateHistory extends _$RateHistory {
   Future<void> loadMore() async {
     final current = state.value;
     final nextPage = current?.nextPage;
-    if (current == null || nextPage == null || _loadingMore) return;
+    final branch = ref.read(activeBranchProvider);
+    if (current == null || nextPage == null || branch == null || _loadingMore) return;
     _loadingMore = true;
     try {
-      final page = await ref.read(exchangeRateRepositoryProvider).fetchHistory(page: nextPage);
+      final page = await ref
+          .read(exchangeRateRepositoryProvider)
+          .fetchHistory(branchCode: branch.code, page: nextPage);
       state = AsyncData(current.append(page));
     } finally {
       _loadingMore = false;

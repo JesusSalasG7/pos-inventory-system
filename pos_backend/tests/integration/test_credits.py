@@ -264,10 +264,11 @@ def test_payment_only_covers_debts_of_the_session_branch(
     other = UserFactory(assigned_branch=LAS_AMERICAS)
     CashSessionFactory(user=other, branch=LAS_AMERICAS)
 
+    # Un cliente de VILLA_LIBERTAD ni siquiera existe en la tienda LAS_AMERICAS.
     with pytest.raises(DomainError) as error:
         pay(other, customer, PaymentMethod.CASH_USD, "1.00")
 
-    assert error.value.code == "no_pending_credit"
+    assert error.value.code == "customer_not_found"
 
 
 # --- Arqueo y resumen de la caja ----------------------------------------------
@@ -400,5 +401,6 @@ def test_supervisor_does_not_see_debts_of_another_branch(
     api_client.force_authenticate(other)
 
     assert api_client.get(CREDITS_URL).data["count"] == 0
+    assert api_client.get(CUSTOMERS_URL).data["count"] == 0
     detail = api_client.get(f"{CUSTOMERS_URL}{customer.pk}/")
-    assert detail.data["balance_usd"] == "0.00"
+    assert detail.status_code == 404

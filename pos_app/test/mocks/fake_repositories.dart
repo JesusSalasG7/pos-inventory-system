@@ -189,10 +189,14 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
   int bcvCalls = 0;
 
   @override
-  Future<PricingSettings> fetchPricingSettings() async => settings;
+  Future<PricingSettings> fetchPricingSettings({required String branchCode}) async => settings;
 
   @override
-  Future<PricingSettings> updatePricingSettings({RateMode? rateMode, bool? roundVesUp}) async {
+  Future<PricingSettings> updatePricingSettings({
+    required String branchCode,
+    RateMode? rateMode,
+    bool? roundVesUp,
+  }) async {
     final failure = settingsFailure;
     if (failure != null) throw failure;
     // Al volver al BCV el backend activa su tasa de inmediato.
@@ -213,7 +217,7 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
   }
 
   @override
-  Future<ExchangeRate?> fetchActive() async {
+  Future<ExchangeRate?> fetchActive({required String branchCode}) async {
     activeCalls++;
     final failure = activeFailure;
     if (failure != null) throw failure;
@@ -224,9 +228,11 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
   }
 
   @override
-  Future<BcvSyncResult> syncWithBcv() async {
+  Future<BcvSyncResult> syncWithBcv({required String branchCode}) async {
     final next = nextBcvRate;
-    if (next == null) return BcvSyncResult(rate: (await fetchActive())!, changed: false);
+    if (next == null) {
+      return BcvSyncResult(rate: (await fetchActive(branchCode: branchCode))!, changed: false);
+    }
     nextBcvRate = null;
     active = next;
     rate = next.rate;
@@ -235,11 +241,13 @@ class FakeExchangeRateRepository implements ExchangeRateRepository {
   }
 
   @override
-  Future<Paginated<ExchangeRate>> fetchHistory({required int page}) async =>
-      Paginated(count: history.length, results: [...history]);
+  Future<Paginated<ExchangeRate>> fetchHistory({
+    required String branchCode,
+    required int page,
+  }) async => Paginated(count: history.length, results: [...history]);
 
   @override
-  Future<ExchangeRate> registerRate(Decimal rate) async {
+  Future<ExchangeRate> registerRate(Decimal rate, {required String branchCode}) async {
     final created = ExchangeRate(
       id: history.length + 1,
       rate: rate,
@@ -301,7 +309,8 @@ class FakeCashSessionRepository implements CashSessionRepository {
   int summaryCalls = 0;
 
   @override
-  Future<CashSession?> fetchCurrent() async => current;
+  Future<CashSession?> fetchCurrent({required String branchCode}) async =>
+      current?.branchCode == branchCode ? current : null;
 
   @override
   Future<CashSession> open({required String branchCode, required Decimal openingFloat}) async {
@@ -724,11 +733,15 @@ class FakeInventoryRepository implements InventoryRepository {
       categories.firstWhere((category) => category.id == categoryId);
 
   @override
-  Future<List<ProductCategory>> fetchCategories() async =>
+  Future<List<ProductCategory>> fetchCategories({required String branchCode}) async =>
       [...categories]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   @override
-  Future<ProductCategory> createCategory(String name, {String icon = ''}) async {
+  Future<ProductCategory> createCategory(
+    String name, {
+    required String branchCode,
+    String icon = '',
+  }) async {
     _failIfRequested();
     if (categories.any((c) => c.name.toLowerCase() == name.trim().toLowerCase())) {
       throw const Failure(
@@ -750,6 +763,7 @@ class FakeInventoryRepository implements InventoryRepository {
   @override
   Future<ProductCategory> updateCategory(
     int categoryId, {
+    required String branchCode,
     String? name,
     String? icon,
     bool? active,
@@ -788,11 +802,12 @@ class FakeInventoryRepository implements InventoryRepository {
       : subcategories.firstWhere((subcategory) => subcategory.id == subcategoryId);
 
   @override
-  Future<List<ProductSubcategory>> fetchSubcategories() async =>
+  Future<List<ProductSubcategory>> fetchSubcategories({required String branchCode}) async =>
       [...subcategories]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   @override
   Future<ProductSubcategory> createSubcategory({
+    required String branchCode,
     required int categoryId,
     required String name,
   }) async {
@@ -820,6 +835,7 @@ class FakeInventoryRepository implements InventoryRepository {
   @override
   Future<ProductSubcategory> updateSubcategory(
     int subcategoryId, {
+    required String branchCode,
     String? name,
     bool? active,
   }) async {
@@ -838,7 +854,10 @@ class FakeInventoryRepository implements InventoryRepository {
   Future<int> fetchLowStockCount({required String branchCode}) async => lowStock;
 
   @override
-  Future<List<Product>> fetchProducts({bool onlyActive = false}) async {
+  Future<List<Product>> fetchProducts({
+    required String branchCode,
+    bool onlyActive = false,
+  }) async {
     catalogCalls++;
     return [
       for (final product in products)
@@ -853,7 +872,7 @@ class FakeInventoryRepository implements InventoryRepository {
   ];
 
   @override
-  Future<Product> createProduct(ProductDraft draft) async {
+  Future<Product> createProduct(ProductDraft draft, {required String branchCode}) async {
     _failIfRequested();
     final created = Product(
       id: products.fold(0, (highest, p) => p.id > highest ? p.id : highest) + 1,
@@ -870,7 +889,11 @@ class FakeInventoryRepository implements InventoryRepository {
   }
 
   @override
-  Future<Product> updateProduct(int productId, ProductDraft draft) async {
+  Future<Product> updateProduct(
+    int productId,
+    ProductDraft draft, {
+    required String branchCode,
+  }) async {
     _failIfRequested();
     return _replace(
       productId,
@@ -888,7 +911,7 @@ class FakeInventoryRepository implements InventoryRepository {
   }
 
   @override
-  Future<Product> toggleProductActive(int productId) async {
+  Future<Product> toggleProductActive(int productId, {required String branchCode}) async {
     _failIfRequested();
     return _replace(
       productId,
@@ -906,10 +929,11 @@ class FakeInventoryRepository implements InventoryRepository {
   }
 
   @override
-  Future<InventorySettings> fetchInventorySettings() async => settings;
+  Future<InventorySettings> fetchInventorySettings({required String branchCode}) async => settings;
 
   @override
   Future<InventorySettings> updateInventorySettings({
+    required String branchCode,
     required MinimumStockMode minimumStockMode,
   }) async {
     _failIfRequested();
@@ -1103,7 +1127,11 @@ class FakeCreditsRepository implements CreditsRepository {
       const [];
 
   @override
-  Future<CreditPayment> registerPayment(int customerId, NewCreditPayment payment) async {
+  Future<CreditPayment> registerPayment(
+    int customerId,
+    NewCreditPayment payment, {
+    required String branchCode,
+  }) async {
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     final failure = paymentFailure;
     if (failure != null) throw failure;

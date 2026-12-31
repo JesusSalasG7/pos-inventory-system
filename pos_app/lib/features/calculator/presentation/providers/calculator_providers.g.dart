@@ -33,7 +33,8 @@ final class CalculatorCustomRateProvider
   CalculatorCustomRate create() => CalculatorCustomRate();
 }
 
-String _$calculatorCustomRateHash() => r'569e2d32e35063d2ddbb3e43453836e42c55c078';
+String _$calculatorCustomRateHash() =>
+    r'569e2d32e35063d2ddbb3e43453836e42c55c078';
 
 abstract class _$CalculatorCustomRate extends $AsyncNotifier<Decimal?> {
   FutureOr<Decimal?> build();

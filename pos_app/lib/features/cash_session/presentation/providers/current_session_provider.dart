@@ -12,19 +12,15 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'current_session_provider.g.dart';
 
-/// Caja abierta del usuario; `null` si no tiene ninguna.
-///
-/// El backend permite una sola caja abierta por usuario, en cualquier
-/// sucursal: puede pertenecer a una distinta de la activa.
+/// Caja abierta del usuario en la tienda activa; `null` si no tiene ninguna.
 @Riverpod(keepAlive: true)
 class CurrentSession extends _$CurrentSession {
   @override
   Future<CashSession?> build() async {
     final status = ref.watch(sessionControllerProvider.select((session) => session.status));
-    // Se vuelve a consultar al cambiar de sucursal.
-    ref.watch(activeBranchProvider);
-    if (status != SessionStatus.ready) return null;
-    return ref.watch(cashSessionRepositoryProvider).fetchCurrent();
+    final branch = ref.watch(activeBranchProvider);
+    if (status != SessionStatus.ready || branch == null) return null;
+    return ref.watch(cashSessionRepositoryProvider).fetchCurrent(branchCode: branch.code);
   }
 
   Future<void> refresh() async {

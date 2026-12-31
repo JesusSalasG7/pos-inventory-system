@@ -9,8 +9,11 @@ class CashSessionRemoteDataSource {
 
   final Dio _dio;
 
-  Future<CashSessionDto> fetchCurrent() async {
-    final response = await _dio.get<Map<String, dynamic>>('cash-sessions/current/');
+  Future<CashSessionDto> fetchCurrent({required String branchCode}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      'cash-sessions/current/',
+      queryParameters: {'branch': branchCode},
+    );
     return CashSessionDto.fromJson(response.data!);
   }
 

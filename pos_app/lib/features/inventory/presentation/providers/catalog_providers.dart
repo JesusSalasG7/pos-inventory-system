@@ -109,7 +109,7 @@ Future<List<StockedProduct>> sellableCatalog(Ref ref) async {
   final storage = ref.read(rateNoticeStorageProvider);
   try {
     final (products, stock) = await (
-      repository.fetchProducts(onlyActive: true),
+      repository.fetchProducts(branchCode: branch.code, onlyActive: true),
       repository.fetchBranchStock(branchCode: branch.code),
     ).wait;
 

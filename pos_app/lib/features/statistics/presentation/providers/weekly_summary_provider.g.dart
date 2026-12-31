@@ -93,7 +93,7 @@ final class WeeklySummaryReminderProvider
 }
 
 String _$weeklySummaryReminderHash() =>
-    r'cd44f1024ca12303bcb6c74461220a4568d96a7e';
+    r'00dfb3b4a4dadfd68c39e306d04353eb0310858c';
 
 /// Mantiene programada la notificación del resumen semanal (lunes 9:00 a. m.)
 /// para un MANAGER. Si el usuario es supervisor o no hay tienda activa, cancela

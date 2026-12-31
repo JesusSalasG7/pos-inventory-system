@@ -106,22 +106,23 @@ void main() {
 
     test('sin conexión devuelve la última tasa guardada marcada como desactualizada', () async {
       final storage = InMemoryRateNoticeStorage()
-        ..cachedActiveRate = (
-          rate: ExchangeRate(
-            id: 5,
-            rate: dec('855.25'),
-            source: RateSource.bcv,
-            effectiveDate: DateTime(2026, 10, 5),
-            createdAt: DateTime.utc(2026, 10, 5, 12),
-          ),
-          fetchedAt: DateTime.now().toUtc().subtract(
-            ActiveExchangeRate.cacheTtl + const Duration(minutes: 5),
-          ),
-        )
         ..cachedBcvRate = (
           rate: BcvRate(rate: dec('855.25'), updatedAt: DateTime.utc(2026, 10, 5)),
           fetchedAt: DateTime.now().toUtc().subtract(bcvRateCacheTtl + const Duration(minutes: 5)),
         );
+      await storage.saveCachedActiveRate(
+        ExchangeRate(
+          id: 5,
+          rate: dec('855.25'),
+          source: RateSource.bcv,
+          effectiveDate: DateTime(2026, 10, 5),
+          createdAt: DateTime.utc(2026, 10, 5, 12),
+        ),
+        branchCode: 'VILLA_LIBERTAD',
+        fetchedAt: DateTime.now().toUtc().subtract(
+          ActiveExchangeRate.cacheTtl + const Duration(minutes: 5),
+        ),
+      );
       rates
         ..activeFailure = offline
         ..bcvFailure = offline;

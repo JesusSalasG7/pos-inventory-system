@@ -81,7 +81,7 @@ class WeeklySummaryReminder extends _$WeeklySummaryReminder {
         order: RankingOrder.units,
         limit: 3,
       ),
-      inventoryRepository.fetchProducts(onlyActive: true),
+      inventoryRepository.fetchProducts(branchCode: branchCode, onlyActive: true),
       inventoryRepository.fetchBranchStock(branchCode: branchCode),
     ).wait;
 

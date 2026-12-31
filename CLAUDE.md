@@ -48,24 +48,28 @@ resolución de sucursal, utilidades de dinero y paginación.
 - **Errores de negocio**: lanzar subclases de `core.exceptions.DomainError`. El manejador las
   responde como `{"code": ..., "detail": ..., "meta": {...}}`.
 - **Sucursal**: las sucursales son filas de `branches.Branch`, no un enum; se crean por la API o
-  el admin y nunca se borran (se desactivan). Resolverla siempre con
+  el admin y nunca se borran (se desactivan). Cada tienda es **completamente independiente**:
+  tiene sus propios productos (costos y precios), categorías, subcategorías, clientes a crédito,
+  tasa activa e histórico de tasas, `PricingSettings` e `InventorySettings`. Solo la fuente
+  oficial del BCV (`bcv_rate_service.get_bcv_rate()`) es compartida. Resolverla siempre con
   `core.branch_scope.resolve_branch(user, requested_branch)`, que devuelve su `code`.
   Un SUPERVISOR solo opera en su sucursal; un MANAGER sin sucursal asignada (`assigned_branch`
   nulo) accede a todas y debe indicar cuál, salvo que solo haya una activa.
-- **Configuración de precios**: `exchange_rate.PricingSettings` es una fila única (`pk=1`) con el
-  modo de tasa (`RateMode.BCV` o `MANUAL`) y `round_ves_up`. En modo `MANUAL` el BCV no reemplaza
-  la tasa activa. Con `round_ves_up`, `sale_calculator` sube al bolívar entero **solo el precio
-  unitario** en VES; el subtotal de la línea es cantidad × ese precio, sin volver a subir (litro
-  a 797 Bs → medio litro 398,50 Bs). Los pagos en VES se validan con `payment_rate` (total VES ÷
-  total USD) en vez de con la tasa. Los importes en USD nunca se redondean distinto.
-- **Categorías**: son filas de `inventory.Category` que crea un MANAGER por la API, no un enum;
-  nunca se borran (se desactivan). Un producto solo puede crearse o pasar a una categoría activa
-  (`category_service.require_active`), pero conserva la suya si después se desactiva. No hay
-  categorías por defecto; `icon` es un emoji opcional.
-- **Subcategorías**: filas de `inventory.Subcategory` dentro de una categoría; tampoco se borran ni
-  cambian de categoría. `Product.subcategory` es opcional y debe ser de la categoría del producto
-  (`subcategory_service.require_active_in_category`); al cambiar la categoría sin indicar otra
-  subcategoría, el producto se queda sin ella.
+- **Configuración de precios**: `exchange_rate.PricingSettings` tiene una fila por sucursal con
+  el modo de tasa (`RateMode.BCV` o `MANUAL`) y `round_ves_up`. En modo `MANUAL` el BCV no
+  reemplaza la tasa activa de esa sucursal. Con `round_ves_up`, `sale_calculator` sube al bolívar
+  entero **solo el precio unitario** en VES; el subtotal de la línea es cantidad × ese precio, sin
+  volver a subir (litro a 797 Bs → medio litro 398,50 Bs). Los pagos en VES se validan con
+  `payment_rate` (total VES ÷ total USD) en vez de con la tasa. Los importes en USD nunca se
+  redondean distinto.
+- **Categorías**: son filas de `inventory.Category` por sucursal que crea un MANAGER por la API,
+  no un enum; nunca se borran (se desactivan). Un producto solo puede crearse o pasar a una
+  categoría activa de la misma sucursal (`category_service.require_active`), pero conserva la suya
+  si después se desactiva. No hay categorías por defecto; `icon` es un emoji opcional.
+- **Subcategorías**: filas de `inventory.Subcategory` dentro de una categoría (heredan su
+  sucursal); tampoco se borran ni cambian de categoría. `Product.subcategory` es opcional y debe
+  ser de la categoría del producto (`subcategory_service.require_active_in_category`); al cambiar
+  la categoría sin indicar otra subcategoría, el producto se queda sin ella.
 - **Estadísticas**: `apps/statistics` no tiene modelos ni repositorios. Sus fórmulas están solo en
   `statistics/services/metrics.py` (funciones puras) y sus datos salen de
   `sales_stats_service` e `inventory.stock_service`. Todo en USD y por sucursal, solo MANAGER.

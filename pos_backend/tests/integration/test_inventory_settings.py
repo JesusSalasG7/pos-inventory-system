@@ -52,19 +52,28 @@ def test_inventory_settings_defaults_and_permissions(
     api_client.force_authenticate(supervisor)
     current = api_client.get(SETTINGS_URL)
     assert current.status_code == 200
-    assert current.data == {"minimum_stock_mode": MinimumStockMode.MANUAL}
+    assert current.data == {"branch": VL, "minimum_stock_mode": MinimumStockMode.MANUAL}
     assert (
         api_client.patch(SETTINGS_URL, {"minimum_stock_mode": "DYNAMIC"}, format="json").status_code
         == 403
     )
 
     api_client.force_authenticate(manager)
-    invalid = api_client.patch(SETTINGS_URL, {"minimum_stock_mode": "INVALID"}, format="json")
+    invalid = api_client.patch(
+        SETTINGS_URL, {"branch": VL, "minimum_stock_mode": "INVALID"}, format="json"
+    )
     assert invalid.status_code == 400
 
-    updated = api_client.patch(SETTINGS_URL, {"minimum_stock_mode": "DYNAMIC"}, format="json")
+    updated = api_client.patch(
+        SETTINGS_URL, {"branch": VL, "minimum_stock_mode": "DYNAMIC"}, format="json"
+    )
     assert updated.status_code == 200
-    assert updated.data == {"minimum_stock_mode": MinimumStockMode.DYNAMIC}
+    assert updated.data == {"branch": VL, "minimum_stock_mode": MinimumStockMode.DYNAMIC}
+    # La otra sucursal conserva su propia configuración independiente.
+    assert api_client.get(SETTINGS_URL, {"branch": LAS_AMERICAS}).data == {
+        "branch": LAS_AMERICAS,
+        "minimum_stock_mode": MinimumStockMode.MANUAL,
+    }
 
 
 def test_dynamic_minimum_stock_week_month_fallback_and_branch_isolation(
@@ -112,7 +121,7 @@ def test_dynamic_minimum_stock_week_month_fallback_and_branch_isolation(
     _sell(la_session, stale, "99", days_ago=1)
 
     api_client.force_authenticate(manager)
-    api_client.patch(SETTINGS_URL, {"minimum_stock_mode": "DYNAMIC"}, format="json")
+    api_client.patch(SETTINGS_URL, {"branch": VL, "minimum_stock_mode": "DYNAMIC"}, format="json")
 
     listing = api_client.get(INVENTORY_URL, {"branch": VL})
     assert listing.status_code == 200
@@ -154,7 +163,7 @@ def test_dynamic_minimum_stock_week_month_fallback_and_branch_isolation(
     assert patched.data["minimum_stock_source"] == "WEEK"
 
     # Al volver a modo manual manda el respaldo guardado (9.000).
-    api_client.patch(SETTINGS_URL, {"minimum_stock_mode": "MANUAL"}, format="json")
+    api_client.patch(SETTINGS_URL, {"branch": VL, "minimum_stock_mode": "MANUAL"}, format="json")
     manual_listing = api_client.get(INVENTORY_URL, {"branch": VL})
     manual_by_name = {row["product_name"]: row for row in manual_listing.data["results"]}
     assert manual_by_name["A_Weekly"]["minimum_stock"] == "9.000"

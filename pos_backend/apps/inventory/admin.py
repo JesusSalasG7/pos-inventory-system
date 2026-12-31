@@ -15,8 +15,8 @@ from apps.inventory.models import (
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "icon", "active")
-    list_filter = ("active",)
+    list_display = ("name", "branch", "icon", "active")
+    list_filter = ("branch", "active")
     search_fields = ("name",)
 
     # Las categorías no se borran: se desactivan.
@@ -27,7 +27,7 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(Subcategory)
 class SubcategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "category", "active")
-    list_filter = ("category", "active")
+    list_filter = ("category__branch", "category", "active")
     search_fields = ("name",)
 
     # Las subcategorías no se borran: se desactivan.
@@ -39,6 +39,7 @@ class SubcategoryAdmin(admin.ModelAdmin):
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
         "name",
+        "branch",
         "category",
         "subcategory",
         "unit_of_measure",
@@ -46,7 +47,7 @@ class ProductAdmin(admin.ModelAdmin):
         "sale_price_usd",
         "active",
     )
-    list_filter = ("category", "unit_of_measure", "active")
+    list_filter = ("branch", "category", "unit_of_measure", "active")
     search_fields = ("name",)
 
 
@@ -61,10 +62,8 @@ class BranchInventoryAdmin(admin.ModelAdmin):
 
 @admin.register(InventorySettings)
 class InventorySettingsAdmin(admin.ModelAdmin):
-    list_display = ("minimum_stock_mode", "updated_at")
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return not InventorySettings.objects.exists()
+    list_display = ("branch", "minimum_stock_mode", "updated_at")
+    list_filter = ("branch",)
 
     def has_delete_permission(self, request: HttpRequest, obj: object = None) -> bool:
         return False

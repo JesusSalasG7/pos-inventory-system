@@ -21,6 +21,7 @@ from apps.inventory.api.serializers import (
     InventoryMovementCreateSerializer,
     InventoryMovementSerializer,
     InventorySettingsSerializer,
+    InventorySettingsUpdateSerializer,
     MinimumStockSerializer,
     ProductListQuerySerializer,
     ProductSerializer,
@@ -53,13 +54,23 @@ BRANCH_PARAMETER = OpenApiParameter(
 )
 
 
+def _requested_branch(request: Request, explicit: str | None = None) -> str | None:
+    if explicit:
+        return explicit
+    if isinstance(request.data, dict):
+        body_branch = request.data.get("branch")
+        if body_branch:
+            return str(body_branch)
+    return request.query_params.get("branch")
+
+
 class ReadSupervisorWriteManagerMixin:
     """Lectura para SUPERVISOR y MANAGER; escritura solo para MANAGER."""
 
     def get_permissions(self) -> list[BasePermission]:
         if self.request.method == "GET":
-            return [IsSupervisorOrManager()]
-        return [IsManager()]
+            return [IsSupervisorOrManager(), HasBranchAccess()]
+        return [IsManager(), HasBranchAccess()]
 
 
 class CategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView):
@@ -69,15 +80,17 @@ class CategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView):
     @extend_schema(
         operation_id="categories_list",
         parameters=[
-            OpenApiParameter("active", OpenApiTypes.BOOL, description="Solo categorías activas.")
+            BRANCH_PARAMETER,
+            OpenApiParameter("active", OpenApiTypes.BOOL, description="Solo categorías activas."),
         ],
         responses=CategorySerializer(many=True),
         tags=["categories"],
     )
     def get(self, request: Request) -> Response:
-        """Categorías del catálogo, ordenadas por nombre."""
+        """Categorías del catálogo de la sucursal, ordenadas por nombre."""
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
         categories = category_service.list_categories(
-            only_active=is_true(request.query_params.get("active"))
+            branch, only_active=is_true(request.query_params.get("active"))
         )
         page = self.paginate_queryset(categories)
         return self.get_paginated_response(CategorySerializer(page, many=True).data)
@@ -89,19 +102,25 @@ class CategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView):
         tags=["categories"],
     )
     def post(self, request: Request) -> Response:
-        """Crea una categoría activa."""
+        """Crea una categoría activa en la sucursal."""
         serializer = CategoryCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        category = category_service.create_category(**serializer.validated_data)
+        data = dict(serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
+        category = category_service.create_category(branch=branch, **data)
         return Response(CategorySerializer(category).data, status=status.HTTP_201_CREATED)
 
 
 class CategoryDetailView(ReadSupervisorWriteManagerMixin, APIView):
     @extend_schema(
-        operation_id="categories_retrieve", responses=CategorySerializer, tags=["categories"]
+        operation_id="categories_retrieve",
+        parameters=[BRANCH_PARAMETER],
+        responses=CategorySerializer,
+        tags=["categories"],
     )
     def get(self, request: Request, id: int) -> Response:
-        return Response(CategorySerializer(category_service.get_category(id)).data)
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        return Response(CategorySerializer(category_service.get_category(id, branch=branch)).data)
 
     @extend_schema(
         operation_id="categories_partial_update",
@@ -110,10 +129,12 @@ class CategoryDetailView(ReadSupervisorWriteManagerMixin, APIView):
         tags=["categories"],
     )
     def patch(self, request: Request, id: int) -> Response:
-        """Cambia el nombre o activa/desactiva la categoría."""
+        """Cambia el nombre, el sticker o activa/desactiva la categoría de la sucursal."""
         serializer = CategoryUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        category = category_service.update_category(id, **serializer.validated_data)
+        data = dict(serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
+        category = category_service.update_category(id, branch=branch, **data)
         return Response(CategorySerializer(category).data)
 
 
@@ -124,6 +145,7 @@ class SubcategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView)
     @extend_schema(
         operation_id="subcategories_list",
         parameters=[
+            BRANCH_PARAMETER,
             OpenApiParameter(
                 "active", OpenApiTypes.BOOL, description="Solo subcategorías activas."
             ),
@@ -133,10 +155,12 @@ class SubcategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView)
         tags=["subcategories"],
     )
     def get(self, request: Request) -> Response:
-        """Subcategorías del catálogo, ordenadas por nombre."""
+        """Subcategorías del catálogo de la sucursal, ordenadas por nombre."""
         query = SubcategoryListQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
+        branch = resolve_branch(request.user, query.validated_data.get("branch"))
         subcategories = subcategory_service.list_subcategories(
+            branch,
             only_active=is_true(request.query_params.get("active")),
             category_id=query.validated_data.get("category"),
         )
@@ -150,12 +174,15 @@ class SubcategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView)
         tags=["subcategories"],
     )
     def post(self, request: Request) -> Response:
-        """Crea una subcategoría activa dentro de una categoría."""
+        """Crea una subcategoría activa dentro de una categoría de la sucursal."""
         serializer = SubcategoryCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        branch = resolve_branch(request.user, _requested_branch(request, data.get("branch")))
         subcategory = subcategory_service.create_subcategory(
-            category_id=serializer.validated_data["category"],
-            name=serializer.validated_data["name"],
+            branch=branch,
+            category_id=data["category"],
+            name=data["name"],
         )
         return Response(SubcategorySerializer(subcategory).data, status=status.HTTP_201_CREATED)
 
@@ -163,11 +190,15 @@ class SubcategoryListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView)
 class SubcategoryDetailView(ReadSupervisorWriteManagerMixin, APIView):
     @extend_schema(
         operation_id="subcategories_retrieve",
+        parameters=[BRANCH_PARAMETER],
         responses=SubcategorySerializer,
         tags=["subcategories"],
     )
     def get(self, request: Request, id: int) -> Response:
-        return Response(SubcategorySerializer(subcategory_service.get_subcategory(id)).data)
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        return Response(
+            SubcategorySerializer(subcategory_service.get_subcategory(id, branch=branch)).data
+        )
 
     @extend_schema(
         operation_id="subcategories_partial_update",
@@ -176,10 +207,12 @@ class SubcategoryDetailView(ReadSupervisorWriteManagerMixin, APIView):
         tags=["subcategories"],
     )
     def patch(self, request: Request, id: int) -> Response:
-        """Cambia el nombre o activa/desactiva la subcategoría."""
+        """Cambia el nombre o activa/desactiva la subcategoría de la sucursal."""
         serializer = SubcategoryUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        subcategory = subcategory_service.update_subcategory(id, **serializer.validated_data)
+        data = dict(serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
+        subcategory = subcategory_service.update_subcategory(id, branch=branch, **data)
         return Response(SubcategorySerializer(subcategory).data)
 
 
@@ -190,6 +223,7 @@ class ProductListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView):
     @extend_schema(
         operation_id="products_list",
         parameters=[
+            BRANCH_PARAMETER,
             OpenApiParameter("active", OpenApiTypes.BOOL, description="Solo productos activos."),
             OpenApiParameter("category", OpenApiTypes.INT, description="Id de la categoría."),
             OpenApiParameter("subcategory", OpenApiTypes.INT, description="Id de la subcategoría."),
@@ -199,11 +233,13 @@ class ProductListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView):
         tags=["products"],
     )
     def get(self, request: Request) -> Response:
-        """Catálogo de productos, ordenado por nombre."""
+        """Catálogo de productos de la sucursal, ordenado por nombre."""
         params = request.query_params
         query = ProductListQuerySerializer(data=params)
         query.is_valid(raise_exception=True)
+        branch = resolve_branch(request.user, query.validated_data.get("branch"))
         products = product_service.list_products(
+            branch,
             only_active=is_true(params.get("active")),
             category_id=query.validated_data.get("category"),
             subcategory_id=query.validated_data.get("subcategory"),
@@ -214,78 +250,95 @@ class ProductListCreateView(ReadSupervisorWriteManagerMixin, GenericAPIView):
 
     @extend_schema(
         operation_id="products_create",
+        parameters=[BRANCH_PARAMETER],
         request=ProductSerializer,
         responses={201: ProductSerializer},
         tags=["products"],
     )
     def post(self, request: Request) -> Response:
-        """Crea un producto con stock cero en todas las sucursales activas."""
+        """Crea un producto en la sucursal con stock inicial cero."""
         serializer = ProductSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        product = product_service.create_product(**serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request))
+        product = product_service.create_product(branch=branch, **serializer.validated_data)
         return Response(ProductSerializer(product).data, status=status.HTTP_201_CREATED)
 
 
 class ProductDetailView(ReadSupervisorWriteManagerMixin, APIView):
-    @extend_schema(operation_id="products_retrieve", responses=ProductSerializer, tags=["products"])
+    @extend_schema(
+        operation_id="products_retrieve",
+        parameters=[BRANCH_PARAMETER],
+        responses=ProductSerializer,
+        tags=["products"],
+    )
     def get(self, request: Request, id: int) -> Response:
-        return Response(ProductSerializer(product_service.get_product(id)).data)
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        return Response(ProductSerializer(product_service.get_product(id, branch=branch)).data)
 
     @extend_schema(
         operation_id="products_partial_update",
+        parameters=[BRANCH_PARAMETER],
         request=ProductSerializer,
         responses=ProductSerializer,
         tags=["products"],
     )
     def patch(self, request: Request, id: int) -> Response:
-        """Actualiza los campos enviados. No afecta a ventas ya facturadas."""
+        """Actualiza los campos enviados en el producto de la sucursal."""
         serializer = ProductSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        product = product_service.update_product(id, **serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request))
+        product = product_service.update_product(id, branch=branch, **serializer.validated_data)
         return Response(ProductSerializer(product).data)
 
 
 class ProductToggleActiveView(APIView):
-    permission_classes = [IsManager]
+    permission_classes = [IsManager, HasBranchAccess]
 
     @extend_schema(
         operation_id="products_toggle_active",
+        parameters=[BRANCH_PARAMETER],
         request=None,
         responses=ProductSerializer,
         tags=["products"],
     )
     def post(self, request: Request, id: int) -> Response:
-        """Activa o desactiva el producto."""
-        return Response(ProductSerializer(product_service.toggle_active(id)).data)
+        """Activa o desactiva el producto de la sucursal."""
+        branch = resolve_branch(request.user, _requested_branch(request))
+        return Response(ProductSerializer(product_service.toggle_active(id, branch=branch)).data)
 
 
 class InventorySettingsView(APIView):
     def get_permissions(self) -> list[BasePermission]:
-        # Cualquier operador necesita saber cómo se calcula el mínimo; solo el MANAGER lo cambia.
         if self.request.method == "GET":
-            return [IsSupervisorOrManager()]
-        return [IsManager()]
+            return [IsSupervisorOrManager(), HasBranchAccess()]
+        return [IsManager(), HasBranchAccess()]
 
     @extend_schema(
         operation_id="inventory_settings_retrieve",
+        parameters=[BRANCH_PARAMETER],
         responses=InventorySettingsSerializer,
         tags=["inventory-settings"],
     )
     def get(self, request: Request) -> Response:
-        """Modo vigente para calcular el stock mínimo (manual o dinámico)."""
-        return Response(InventorySettingsSerializer(inventory_settings_service.get_settings()).data)
+        """Modo vigente para calcular el stock mínimo en la sucursal."""
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        return Response(
+            InventorySettingsSerializer(inventory_settings_service.get_settings(branch)).data
+        )
 
     @extend_schema(
         operation_id="inventory_settings_partial_update",
-        request=InventorySettingsSerializer,
+        request=InventorySettingsUpdateSerializer,
         responses=InventorySettingsSerializer,
         tags=["inventory-settings"],
     )
     def patch(self, request: Request) -> Response:
-        """Cambia entre stock mínimo manual y dinámico para todo el negocio."""
-        serializer = InventorySettingsSerializer(data=request.data, partial=True)
+        """Cambia entre stock mínimo manual y dinámico en la sucursal."""
+        serializer = InventorySettingsUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        settings = inventory_settings_service.update_settings(**serializer.validated_data)
+        data = dict(serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
+        settings = inventory_settings_service.update_settings(branch, **data)
         return Response(InventorySettingsSerializer(settings).data)
 
 

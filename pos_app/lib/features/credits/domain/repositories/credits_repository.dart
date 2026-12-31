@@ -49,9 +49,10 @@ abstract interface class CreditsRepository {
   /// Abonos del cliente en la tienda, del más reciente al más antiguo.
   Future<List<CreditPayment>> fetchPayments(int customerId, {required String branchCode});
 
-  /// Cobra un abono en la caja abierta del usuario.
-  ///
-  /// Lanza `Failure` con `no_open_session`, `credit_overpayment`,
-  /// `no_pending_credit`, `bcv_rate_unavailable`…
-  Future<CreditPayment> registerPayment(int customerId, NewCreditPayment payment);
+  /// Cobra un abono en la caja abierta de la tienda activa.
+  Future<CreditPayment> registerPayment(
+    int customerId,
+    NewCreditPayment payment, {
+    required String branchCode,
+  });
 }

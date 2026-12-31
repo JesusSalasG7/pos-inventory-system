@@ -7,9 +7,7 @@ import 'package:pos_app/core/currency/money_formatter.dart';
 import 'package:pos_app/core/errors/failure.dart';
 import 'package:pos_app/core/formatting/date_formatter.dart';
 import 'package:pos_app/core/l10n/strings.dart';
-import 'package:pos_app/core/session/active_branch_provider.dart';
 import 'package:pos_app/core/theme/app_colors.dart';
-import 'package:pos_app/core/theme/app_radius.dart';
 import 'package:pos_app/core/theme/app_spacing.dart';
 import 'package:pos_app/core/theme/app_typography.dart';
 import 'package:pos_app/core/widgets/async_value_view.dart';
@@ -194,28 +192,12 @@ class _CurrentSessionView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final branch = ref.watch(activeBranchProvider);
     final summary = ref.watch(sessionSummaryProvider(session.id));
     final expenses = ref.watch(sessionExpensesProvider(session.id));
-    final isOtherBranch = branch != null && branch.code != session.branchCode;
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        if (isOtherBranch) ...[
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: const BoxDecoration(
-              color: AppColors.warningSoft,
-              borderRadius: AppRadius.mdAll,
-            ),
-            child: Text(
-              Strings.otherBranchSession(session.branchCode),
-              style: AppTypography.body.copyWith(color: AppColors.warning),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
         SectionCard(
           color: AppColors.primarySoft,
           child: Row(

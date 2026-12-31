@@ -96,9 +96,12 @@ class CreditsController extends _$CreditsController {
     return customer;
   }
 
-  /// Cobra un abono en la caja abierta. Lanza `Failure`.
+  /// Cobra un abono en la caja abierta de la tienda activa. Lanza `Failure`.
   Future<CreditPayment> registerPayment(int customerId, NewCreditPayment payment) async {
-    final created = await ref.read(creditsRepositoryProvider).registerPayment(customerId, payment);
+    final branch = ref.read(activeBranchProvider)!;
+    final created = await ref
+        .read(creditsRepositoryProvider)
+        .registerPayment(customerId, payment, branchCode: branch.code);
     debtsChanged(ref, customerId: customerId);
     final sessionId = ref.read(currentSessionProvider).value?.id;
     if (sessionId != null) {

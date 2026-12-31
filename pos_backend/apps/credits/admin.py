@@ -6,8 +6,8 @@ from apps.credits.models import Credit, CreditPayment, CreditPaymentAllocation, 
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
-    list_display = ("name", "tax_id", "phone", "credit_days", "active")
-    list_filter = ("active",)
+    list_display = ("name", "branch", "tax_id", "phone", "credit_days", "active")
+    list_filter = ("branch", "active")
     search_fields = ("name", "tax_id", "phone")
 
     # Los clientes no se borran: se desactivan.

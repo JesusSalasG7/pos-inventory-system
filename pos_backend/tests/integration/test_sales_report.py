@@ -16,6 +16,7 @@ from apps.sales.services import sale_service, sales_report_service
 from core.enums import Currency, PaymentMethod, RateMode, RateSource
 from tests.factories import (
     LAS_AMERICAS,
+    VILLA_LIBERTAD,
     BranchInventoryFactory,
     CashSessionFactory,
     ExchangeRateFactory,
@@ -61,7 +62,7 @@ def test_sale_freezes_the_product_cost(supervisor: User, session: CashSession) -
     bleach = stocked("Bleach", cost="0.80", price="1.20")
 
     sell(supervisor, {bleach: "2"}, [cash_usd("2.40")])
-    product_service.update_product(bleach, cost_price_usd=Decimal("5.00"))
+    product_service.update_product(bleach, branch=VILLA_LIBERTAD, cost_price_usd=Decimal("5.00"))
 
     assert SaleDetail.objects.get().unit_cost_usd == Decimal("0.80")
     report = sales_report_service.build_session_report(session.pk)
@@ -112,7 +113,7 @@ def test_report_totals_payments_cost_and_profit(supervisor: User, session: CashS
 def test_cost_in_ves_uses_the_bcv_rate_when_selling_with_an_own_rate(
     supervisor: User, session: CashSession
 ) -> None:
-    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.MANUAL)
     ExchangeRateFactory(usd_to_ves_rate=Decimal("200.0000"))
     bleach = stocked("Bleach", cost="0.80", price="1.20")
     bcv = BcvRate(rate=Decimal("150.0000"), updated_at=datetime.fromisoformat("2026-10-06T00:00"))

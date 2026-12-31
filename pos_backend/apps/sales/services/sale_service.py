@@ -76,11 +76,6 @@ def create_sale(data: CreateSaleInput, user: User) -> Sale:
     quantities = _aggregate_quantities(data.items)
     payments = _clean_payments(data.payments)
     credit_payment = _credit_payment(payments)
-    customer = _resolve_customer(data, credit_payment is not None)
-    if customer is not None and credit_payment is not None:
-        credit_days = data.credit_days if data.credit_days is not None else customer.credit_days
-        customer_service.validate_credit_days(credit_days)
-        due_date = timezone.localdate() + timedelta(days=credit_days)
 
     requested_branch = resolve_branch(user, data.branch) if data.branch is not None else None
     session = cash_session_service.get_open_session(user, requested_branch)
@@ -90,10 +85,16 @@ def create_sale(data: CreateSaleInput, user: User) -> Sale:
             meta={"requested_branch": branch, "assigned_branch": user.assigned_branch_id}
         )
 
-    rate = exchange_rate_service.get_active_rate().usd_to_ves_rate
-    bcv_rate = bcv_rate_service.get_cost_rate() or rate
+    customer = _resolve_customer(data, credit_payment is not None, branch=branch)
+    if customer is not None and credit_payment is not None:
+        credit_days = data.credit_days if data.credit_days is not None else customer.credit_days
+        customer_service.validate_credit_days(credit_days)
+        due_date = timezone.localdate() + timedelta(days=credit_days)
 
-    products = product_service.get_active_products(quantities)
+    rate = exchange_rate_service.get_active_rate(branch).usd_to_ves_rate
+    bcv_rate = bcv_rate_service.get_cost_rate(branch) or rate
+
+    products = product_service.get_active_products(branch, quantities)
     lines = [
         PricedLine(
             product_id,
@@ -104,7 +105,7 @@ def create_sale(data: CreateSaleInput, user: User) -> Sale:
         for product_id, quantity in quantities.items()
     ]
 
-    round_ves_up = pricing_settings_service.get_settings().round_ves_up
+    round_ves_up = pricing_settings_service.get_settings(branch).round_ves_up
     totals = sale_calculator.calculate_totals(lines, rate, round_ves_up=round_ves_up)
     sale_calculator.validate_payments(
         totals.total_usd,
@@ -252,11 +253,13 @@ def get_sales_summary(
     payments = sale_repository.payment_totals_by_currency(
         branch=scoped, date_from=date_from, date_to=date_to
     )
-    total_bcv_usd = _bcv_total_usd(int(summary["sales_count"]), payments)
+    total_bcv_usd = _bcv_total_usd(scoped, int(summary["sales_count"]), payments)
     return {**summary, "total_bcv_usd": total_bcv_usd}
 
 
-def _bcv_total_usd(sales_count: int, payments: dict[str, Decimal]) -> Decimal | None:
+def _bcv_total_usd(
+    branch: str | None, sales_count: int, payments: dict[str, Decimal]
+) -> Decimal | None:
     """Dólares cobrados tal cual + bolívares cobrados divididos entre la tasa del BCV."""
     if sales_count == 0:
         return Decimal("0.00")
@@ -266,7 +269,11 @@ def _bcv_total_usd(sales_count: int, payments: dict[str, Decimal]) -> Decimal | 
     ves_paid = payments.get(Currency.VES, Decimal("0.00"))
     if ves_paid == Decimal("0.00"):
         return quantize_money(usd_paid)
-    bcv_rate = bcv_rate_service.get_cost_rate()
+    if branch is not None:
+        bcv_rate = bcv_rate_service.get_cost_rate(branch)
+    else:
+        shared = bcv_rate_service.get_bcv_rate()
+        bcv_rate = shared.rate if shared is not None else None
     if bcv_rate is None:
         return None
     return quantize_money(usd_paid + ves_to_usd(ves_paid, bcv_rate))
@@ -317,8 +324,8 @@ def _credit_payment(payments: tuple[PaymentInput, ...]) -> PaymentInput | None:
     return credit[0] if credit else None
 
 
-def _resolve_customer(data: CreateSaleInput, is_credit: bool) -> Customer | None:
-    """Cliente de la venta: obligatorio y activo si se vende a crédito."""
+def _resolve_customer(data: CreateSaleInput, is_credit: bool, *, branch: str) -> Customer | None:
+    """Cliente de la venta: obligatorio, activo y de la misma sucursal si es a crédito."""
     if data.customer_id is None:
         if is_credit:
             raise DomainError(
@@ -327,7 +334,7 @@ def _resolve_customer(data: CreateSaleInput, is_credit: bool) -> Customer | None
                 status_code=422,
             )
         return None
-    return customer_service.require_active(data.customer_id)
+    return customer_service.require_active(data.customer_id, branch=branch)
 
 
 def _clean_payments(payments: Iterable[PaymentInput]) -> tuple[PaymentInput, ...]:

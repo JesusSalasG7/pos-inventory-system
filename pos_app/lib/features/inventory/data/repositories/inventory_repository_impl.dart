@@ -29,10 +29,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
-  Future<List<Product>> fetchProducts({bool onlyActive = false}) {
+  Future<List<Product>> fetchProducts({required String branchCode, bool onlyActive = false}) {
     return Failure.guard(() async {
       final dtos = await Paginated.fetchAll(
-        (page) => _remote.fetchProducts(page: page, onlyActive: onlyActive),
+        (page) => _remote.fetchProducts(branchCode: branchCode, page: page, onlyActive: onlyActive),
       );
       return [for (final dto in dtos) dto.toEntity()];
     });
@@ -49,23 +49,34 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
-  Future<List<ProductCategory>> fetchCategories() {
+  Future<List<ProductCategory>> fetchCategories({required String branchCode}) {
     return Failure.guard(() async {
-      final dtos = await Paginated.fetchAll((page) => _remote.fetchCategories(page: page));
+      final dtos = await Paginated.fetchAll(
+        (page) => _remote.fetchCategories(branchCode: branchCode, page: page),
+      );
       return [for (final dto in dtos) dto.toEntity()];
     });
   }
 
   @override
-  Future<ProductCategory> createCategory(String name, {String icon = ''}) {
+  Future<ProductCategory> createCategory(
+    String name, {
+    required String branchCode,
+    String icon = '',
+  }) {
     return Failure.guard(
-      () async => (await _remote.createCategory(name.trim(), icon: icon)).toEntity(),
+      () async => (await _remote.createCategory(
+        branchCode: branchCode,
+        name: name.trim(),
+        icon: icon,
+      )).toEntity(),
     );
   }
 
   @override
   Future<ProductCategory> updateCategory(
     int categoryId, {
+    required String branchCode,
     String? name,
     String? icon,
     bool? active,
@@ -73,6 +84,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
     return Failure.guard(() async {
       final dto = await _remote.updateCategory(
         categoryId,
+        branchCode: branchCode,
         name: name?.trim(),
         icon: icon,
         active: active,
@@ -82,26 +94,42 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
-  Future<List<ProductSubcategory>> fetchSubcategories() {
+  Future<List<ProductSubcategory>> fetchSubcategories({required String branchCode}) {
     return Failure.guard(() async {
-      final dtos = await Paginated.fetchAll((page) => _remote.fetchSubcategories(page: page));
+      final dtos = await Paginated.fetchAll(
+        (page) => _remote.fetchSubcategories(branchCode: branchCode, page: page),
+      );
       return [for (final dto in dtos) dto.toEntity()];
     });
   }
 
   @override
-  Future<ProductSubcategory> createSubcategory({required int categoryId, required String name}) {
+  Future<ProductSubcategory> createSubcategory({
+    required String branchCode,
+    required int categoryId,
+    required String name,
+  }) {
     return Failure.guard(() async {
-      final dto = await _remote.createSubcategory(categoryId: categoryId, name: name.trim());
+      final dto = await _remote.createSubcategory(
+        branchCode: branchCode,
+        categoryId: categoryId,
+        name: name.trim(),
+      );
       return dto.toEntity();
     });
   }
 
   @override
-  Future<ProductSubcategory> updateSubcategory(int subcategoryId, {String? name, bool? active}) {
+  Future<ProductSubcategory> updateSubcategory(
+    int subcategoryId, {
+    required String branchCode,
+    String? name,
+    bool? active,
+  }) {
     return Failure.guard(() async {
       final dto = await _remote.updateSubcategory(
         subcategoryId,
+        branchCode: branchCode,
         name: name?.trim(),
         active: active,
       );
@@ -120,31 +148,48 @@ class InventoryRepositoryImpl implements InventoryRepository {
   };
 
   @override
-  Future<Product> createProduct(ProductDraft draft) {
-    return Failure.guard(() async => (await _remote.createProduct(_productBody(draft))).toEntity());
-  }
-
-  @override
-  Future<Product> updateProduct(int productId, ProductDraft draft) {
+  Future<Product> createProduct(ProductDraft draft, {required String branchCode}) {
     return Failure.guard(
-      () async => (await _remote.updateProduct(productId, _productBody(draft))).toEntity(),
+      () async => (await _remote.createProduct(
+        branchCode: branchCode,
+        body: _productBody(draft),
+      )).toEntity(),
     );
   }
 
   @override
-  Future<Product> toggleProductActive(int productId) {
-    return Failure.guard(() async => (await _remote.toggleProductActive(productId)).toEntity());
+  Future<Product> updateProduct(int productId, ProductDraft draft, {required String branchCode}) {
+    return Failure.guard(
+      () async => (await _remote.updateProduct(
+        productId,
+        branchCode: branchCode,
+        body: _productBody(draft),
+      )).toEntity(),
+    );
   }
 
   @override
-  Future<InventorySettings> fetchInventorySettings() {
-    return Failure.guard(() async => (await _remote.fetchInventorySettings()).toEntity());
+  Future<Product> toggleProductActive(int productId, {required String branchCode}) {
+    return Failure.guard(
+      () async => (await _remote.toggleProductActive(productId, branchCode: branchCode)).toEntity(),
+    );
   }
 
   @override
-  Future<InventorySettings> updateInventorySettings({required MinimumStockMode minimumStockMode}) {
+  Future<InventorySettings> fetchInventorySettings({required String branchCode}) {
+    return Failure.guard(
+      () async => (await _remote.fetchInventorySettings(branchCode: branchCode)).toEntity(),
+    );
+  }
+
+  @override
+  Future<InventorySettings> updateInventorySettings({
+    required String branchCode,
+    required MinimumStockMode minimumStockMode,
+  }) {
     return Failure.guard(
       () async => (await _remote.updateInventorySettings(
+        branchCode: branchCode,
         minimumStockMode: minimumStockMode.apiValue,
       )).toEntity(),
     );

@@ -98,9 +98,9 @@ def list_credits(
     )
 
 
-def get_payment_rate() -> Decimal | None:
-    """Tasa del BCV con la que se cobran hoy los abonos en bolívares, o None."""
-    return bcv_rate_service.get_cost_rate()
+def get_payment_rate(branch: str) -> Decimal | None:
+    """Tasa del BCV con la que se cobran hoy los abonos en bolívares en la sucursal, o None."""
+    return bcv_rate_service.get_cost_rate(branch)
 
 
 def register_payment(data: CreditPaymentInput, user: User) -> CreditPayment:
@@ -127,27 +127,29 @@ def register_payment(data: CreditPaymentInput, user: User) -> CreditPayment:
     reference = data.approval_reference.strip()
     _validate_payment(method, currency, amount)
 
-    rate = get_payment_rate()
-    if rate is None:
-        if currency == Currency.VES:
-            raise DomainError(
-                "No hay tasa del BCV para cobrar en bolívares. Intente de nuevo más tarde.",
-                code="bcv_rate_unavailable",
-                status_code=503,
-            )
-        rate = Decimal("0")
-    amount_usd = amount if currency == Currency.USD else ves_to_usd(amount, rate)
-
-    customer_service.get_customer(data.customer_id, user)
     tolerance = settings.PAYMENT_TOLERANCE_USD
 
     with transaction.atomic():
-        session = cash_session_service.get_open_session(user, lock=True)
+        session = cash_session_service.get_open_session(user, data.branch, lock=True)
         branch = session.branch_id
         if not can_access_branch(user, branch):
             raise BranchAccessDeniedError(
                 meta={"requested_branch": branch, "assigned_branch": user.assigned_branch_id}
             )
+        # Verifica que el cliente pertenezca a la misma tienda que la caja abierta.
+        customer_service.get_customer(data.customer_id, user, branch=branch)
+
+        rate = get_payment_rate(branch)
+        if rate is None:
+            if currency == Currency.VES:
+                raise DomainError(
+                    "No hay tasa del BCV para cobrar en bolívares. Intente de nuevo más tarde.",
+                    code="bcv_rate_unavailable",
+                    status_code=503,
+                )
+            rate = Decimal("0")
+        amount_usd = amount if currency == Currency.USD else ves_to_usd(amount, rate)
+
         credits = credit_repository.lock_pending_by_customer(data.customer_id, branch)
         balance = sum((credit.balance_usd for credit in credits), ZERO)
         if balance <= 0:

@@ -17,13 +17,16 @@ from core.money import quantize_money
 
 
 class CategorySerializer(serializers.ModelSerializer):
+    branch = serializers.CharField(source="branch_id", read_only=True)
+
     class Meta:
         model = Category
-        fields = ["id", "name", "icon", "active"]
+        fields = ["id", "branch", "name", "icon", "active"]
         read_only_fields = fields
 
 
 class CategoryCreateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     name = serializers.CharField(max_length=100)
     icon = serializers.CharField(
         max_length=16, required=False, allow_blank=True, help_text="Emoji; vacío para automático."
@@ -31,6 +34,7 @@ class CategoryCreateSerializer(serializers.Serializer):
 
 
 class CategoryUpdateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     name = serializers.CharField(max_length=100, required=False)
     icon = serializers.CharField(max_length=16, required=False, allow_blank=True)
     active = serializers.BooleanField(required=False)
@@ -38,28 +42,33 @@ class CategoryUpdateSerializer(serializers.Serializer):
 
 class SubcategorySerializer(serializers.ModelSerializer):
     category = serializers.IntegerField(source="category_id", read_only=True)
+    branch = serializers.CharField(source="category.branch_id", read_only=True)
 
     class Meta:
         model = Subcategory
-        fields = ["id", "category", "name", "active"]
+        fields = ["id", "branch", "category", "name", "active"]
         read_only_fields = fields
 
 
 class SubcategoryCreateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     category = serializers.IntegerField(min_value=1)
     name = serializers.CharField(max_length=100)
 
 
 class SubcategoryUpdateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     name = serializers.CharField(max_length=100, required=False)
     active = serializers.BooleanField(required=False)
 
 
 class SubcategoryListQuerySerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     category = serializers.IntegerField(min_value=1, required=False)
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    branch = serializers.CharField(source="branch_id", read_only=True)
     # La categoría viaja como su id; el nombre va aparte para no pedirla otra vez.
     category = serializers.IntegerField(source="category_id", min_value=1)
     category_name = serializers.CharField(source="category.name", read_only=True)
@@ -76,6 +85,7 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id",
+            "branch",
             "name",
             "category",
             "category_name",
@@ -87,18 +97,30 @@ class ProductSerializer(serializers.ModelSerializer):
             "sale_price_usd",
             "active",
         ]
-        read_only_fields = ["id", "active"]
+        read_only_fields = ["id", "branch", "active"]
 
 
 class ProductListQuerySerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     category = serializers.IntegerField(min_value=1, required=False)
     subcategory = serializers.IntegerField(min_value=1, required=False)
 
 
 class InventorySettingsSerializer(serializers.ModelSerializer):
+    branch = serializers.CharField(source="branch_id", read_only=True)
+
     class Meta:
         model = InventorySettings
-        fields = ["minimum_stock_mode"]
+        fields = ["branch", "minimum_stock_mode"]
+        read_only_fields = ["branch"]
+
+
+class InventorySettingsUpdateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
+    minimum_stock_mode = serializers.ChoiceField(
+        choices=InventorySettings._meta.get_field("minimum_stock_mode").choices,
+        required=False,
+    )
 
 
 class BranchInventorySerializer(serializers.Serializer):

@@ -22,10 +22,11 @@ from apps.credits.api.serializers import (
 )
 from apps.credits.domain.dtos import CreditPaymentInput
 from apps.credits.services import credit_service, customer_service
+from core.branch_scope import resolve_branch
 from core.permissions import HasBranchAccess, IsSupervisorOrManager
 
 BRANCH_PARAMETER = OpenApiParameter(
-    "branch", OpenApiTypes.STR, description="Código de la sucursal de las deudas."
+    "branch", OpenApiTypes.STR, description="Código de la sucursal de los clientes y deudas."
 )
 
 
@@ -35,8 +36,18 @@ def _validated(serializer_class: type, data: Any) -> dict[str, Any]:
     return serializer.validated_data
 
 
-def _customer_context() -> dict[str, Any]:
-    return {"payment_rate": credit_service.get_payment_rate()}
+def _requested_branch(request: Request, explicit: str | None = None) -> str | None:
+    if explicit:
+        return explicit
+    if isinstance(request.data, dict):
+        body_branch = request.data.get("branch")
+        if body_branch:
+            return str(body_branch)
+    return request.query_params.get("branch")
+
+
+def _customer_context(branch: str) -> dict[str, Any]:
+    return {"payment_rate": credit_service.get_payment_rate(branch)}
 
 
 class CustomerListCreateView(GenericAPIView):
@@ -51,18 +62,19 @@ class CustomerListCreateView(GenericAPIView):
         tags=["credits"],
     )
     def get(self, request: Request) -> Response:
-        """Clientes ordenados por nombre, con lo que deben en la sucursal."""
+        """Clientes de la sucursal ordenados por nombre, con lo que deben en ella."""
         filters = _validated(CustomerQuerySerializer, request.query_params)
+        branch = resolve_branch(request.user, filters.get("branch"))
         customers = customer_service.list_customers(
             request.user,
-            branch=filters.get("branch"),
+            branch=branch,
             search=filters.get("search"),
             only_active=filters.get("active", False),
             with_debt=filters.get("with_debt", False),
         )
         page = self.paginate_queryset(customers)
         return self.get_paginated_response(
-            CustomerSerializer(page, many=True, context=_customer_context()).data
+            CustomerSerializer(page, many=True, context=_customer_context(branch)).data
         )
 
     @extend_schema(
@@ -72,11 +84,12 @@ class CustomerListCreateView(GenericAPIView):
         tags=["credits"],
     )
     def post(self, request: Request) -> Response:
-        """Registra un cliente activo."""
-        data = _validated(CustomerCreateSerializer, request.data)
-        customer = customer_service.create_customer(user=request.user, **data)
+        """Registra un cliente activo en la sucursal."""
+        data = dict(_validated(CustomerCreateSerializer, request.data))
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
+        customer = customer_service.create_customer(user=request.user, branch=branch, **data)
         return Response(
-            CustomerSerializer(customer, context=_customer_context()).data,
+            CustomerSerializer(customer, context=_customer_context(branch)).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -91,10 +104,9 @@ class CustomerDetailView(APIView):
         tags=["credits"],
     )
     def get(self, request: Request, id: int) -> Response:
-        customer = customer_service.get_customer(
-            id, request.user, branch=request.query_params.get("branch")
-        )
-        return Response(CustomerSerializer(customer, context=_customer_context()).data)
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        customer = customer_service.get_customer(id, request.user, branch=branch)
+        return Response(CustomerSerializer(customer, context=_customer_context(branch)).data)
 
     @extend_schema(
         operation_id="customers_partial_update",
@@ -103,11 +115,13 @@ class CustomerDetailView(APIView):
         tags=["credits"],
     )
     def patch(self, request: Request, id: int) -> Response:
-        """Cambia los datos del cliente o lo activa/desactiva."""
+        """Cambia los datos del cliente de la sucursal o lo activa/desactiva."""
         serializer = CustomerUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        customer = customer_service.update_customer(id, request.user, **serializer.validated_data)
-        return Response(CustomerSerializer(customer, context=_customer_context()).data)
+        data = dict(serializer.validated_data)
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
+        customer = customer_service.update_customer(id, request.user, branch=branch, **data)
+        return Response(CustomerSerializer(customer, context=_customer_context(branch)).data)
 
 
 class CustomerPaymentListCreateView(GenericAPIView):
@@ -122,7 +136,7 @@ class CustomerPaymentListCreateView(GenericAPIView):
         tags=["credits"],
     )
     def get(self, request: Request, id: int) -> Response:
-        """Abonos del cliente, del más reciente al más antiguo."""
+        """Abonos del cliente en la sucursal, del más reciente al más antiguo."""
         payments = credit_service.list_payments(
             id, request.user, branch=request.query_params.get("branch")
         )
@@ -136,14 +150,11 @@ class CustomerPaymentListCreateView(GenericAPIView):
         tags=["credits"],
     )
     def post(self, request: Request, id: int) -> Response:
-        """Cobra un abono en la caja abierta del usuario.
-
-        Los bolívares se pasan a USD con la tasa del BCV del día. El abono se
-        reparte entre las deudas del cliente, la que vence antes primero.
-        """
-        data = _validated(CreditPaymentCreateSerializer, request.data)
+        """Cobra un abono en la caja abierta del usuario."""
+        data = dict(_validated(CreditPaymentCreateSerializer, request.data))
+        branch = resolve_branch(request.user, _requested_branch(request, data.pop("branch", None)))
         payment = credit_service.register_payment(
-            CreditPaymentInput(customer_id=id, **data), request.user
+            CreditPaymentInput(customer_id=id, branch=branch, **data), request.user
         )
         return Response(CreditPaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 

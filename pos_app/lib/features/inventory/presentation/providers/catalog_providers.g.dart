@@ -64,4 +64,4 @@ final class SellableCatalogProvider
   }
 }
 
-String _$sellableCatalogHash() => r'c18d5bfd19810e0f25269eceabd6c255c29e3e93';
+String _$sellableCatalogHash() => r'925f60cee339fe8f974856b22e9465a4c6f4fb89';

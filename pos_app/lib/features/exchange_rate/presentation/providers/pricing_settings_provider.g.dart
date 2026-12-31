@@ -8,18 +8,18 @@ part of 'pricing_settings_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Configuración de precios del negocio: modo de tasa y redondeo en bolívares.
-/// La cambia un MANAGER; la app la relee al iniciar sesión y al refrescar la tasa.
+/// Configuración de precios de la tienda activa: modo de tasa y redondeo en Bs.
+/// La cambia un MANAGER; se relee al iniciar sesión o cambiar de tienda.
 
 @ProviderFor(PricingSettingsController)
 final pricingSettingsControllerProvider = PricingSettingsControllerProvider._();
 
-/// Configuración de precios del negocio: modo de tasa y redondeo en bolívares.
-/// La cambia un MANAGER; la app la relee al iniciar sesión y al refrescar la tasa.
+/// Configuración de precios de la tienda activa: modo de tasa y redondeo en Bs.
+/// La cambia un MANAGER; se relee al iniciar sesión o cambiar de tienda.
 final class PricingSettingsControllerProvider
     extends $AsyncNotifierProvider<PricingSettingsController, PricingSettings> {
-  /// Configuración de precios del negocio: modo de tasa y redondeo en bolívares.
-  /// La cambia un MANAGER; la app la relee al iniciar sesión y al refrescar la tasa.
+  /// Configuración de precios de la tienda activa: modo de tasa y redondeo en Bs.
+  /// La cambia un MANAGER; se relee al iniciar sesión o cambiar de tienda.
   PricingSettingsControllerProvider._()
     : super(
         from: null,
@@ -40,10 +40,10 @@ final class PricingSettingsControllerProvider
 }
 
 String _$pricingSettingsControllerHash() =>
-    r'72afd7027190af2d9779ca485b3c252427229393';
+    r'b6b92112ed9374c50e6898dfec54b1e6460280c1';
 
-/// Configuración de precios del negocio: modo de tasa y redondeo en bolívares.
-/// La cambia un MANAGER; la app la relee al iniciar sesión y al refrescar la tasa.
+/// Configuración de precios de la tienda activa: modo de tasa y redondeo en Bs.
+/// La cambia un MANAGER; se relee al iniciar sesión o cambiar de tienda.
 
 abstract class _$PricingSettingsController
     extends $AsyncNotifier<PricingSettings> {
@@ -64,19 +64,16 @@ abstract class _$PricingSettingsController
   }
 }
 
-/// `true` si los precios en bolívares se redondean hacia arriba. Mientras la
-/// configuración carga, o si falla, se asume que no.
+/// `true` si los precios en bolívares de la tienda activa se redondean hacia arriba.
 
 @ProviderFor(roundVesUp)
 final roundVesUpProvider = RoundVesUpProvider._();
 
-/// `true` si los precios en bolívares se redondean hacia arriba. Mientras la
-/// configuración carga, o si falla, se asume que no.
+/// `true` si los precios en bolívares de la tienda activa se redondean hacia arriba.
 
 final class RoundVesUpProvider extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// `true` si los precios en bolívares se redondean hacia arriba. Mientras la
-  /// configuración carga, o si falla, se asume que no.
+  /// `true` si los precios en bolívares de la tienda activa se redondean hacia arriba.
   RoundVesUpProvider._()
     : super(
         from: null,

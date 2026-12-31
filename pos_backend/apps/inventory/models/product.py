@@ -1,4 +1,4 @@
-"""Catálogo global de productos, compartido por todas las sucursales."""
+"""Catálogo de productos propio de cada sucursal."""
 
 from django.db import models
 from django.db.models import Q
@@ -8,6 +8,13 @@ from core.models import TimeStampedModel
 
 
 class Product(TimeStampedModel):
+    branch = models.ForeignKey(
+        "branches.Branch",
+        to_field="code",
+        db_column="branch",
+        on_delete=models.PROTECT,
+        related_name="products",
+    )
     name = models.CharField(max_length=150)
     category = models.ForeignKey(
         "inventory.Category", on_delete=models.PROTECT, related_name="products"
@@ -38,4 +45,4 @@ class Product(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return self.name
+        return f"{self.name} @ {self.branch_id}"

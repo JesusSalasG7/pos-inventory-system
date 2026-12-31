@@ -20,6 +20,7 @@ from apps.cash_sessions.api.serializers import (
 )
 from apps.cash_sessions.services import cash_count_service, cash_session_service
 from apps.sales.services import sales_report_service
+from core.branch_scope import resolve_branch
 from core.permissions import HasBranchAccess, IsSupervisorOrManager
 from core.query_params import is_true
 
@@ -67,16 +68,20 @@ class CashSessionListCreateView(GenericAPIView):
 
 
 class CurrentCashSessionView(APIView):
-    permission_classes = [IsSupervisorOrManager]
+    permission_classes = [IsSupervisorOrManager, HasBranchAccess]
 
     @extend_schema(
         operation_id="cash_sessions_current",
+        parameters=[
+            OpenApiParameter("branch", OpenApiTypes.STR, description="Código de la sucursal.")
+        ],
         responses=CashSessionSerializer,
         tags=["cash-sessions"],
     )
     def get(self, request: Request) -> Response:
-        """Caja abierta del usuario. Responde 409 `no_open_session` si no tiene."""
-        session = cash_session_service.get_open_session(request.user)
+        """Caja abierta del usuario en la sucursal. Responde 409 `no_open_session` si no tiene."""
+        branch = resolve_branch(request.user, request.query_params.get("branch"))
+        session = cash_session_service.get_open_session(request.user, branch)
         return Response(CashSessionSerializer(session).data)
 
 

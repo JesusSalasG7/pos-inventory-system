@@ -50,7 +50,6 @@ class PurchaseInvoiceHistory extends _$PurchaseInvoiceHistory {
       ..invalidate(sellableCatalogProvider)
       ..invalidate(lowStockCountProvider)
       ..invalidate(movementHistoryProvider)
-      ..invalidate(otherBranchesStockProvider)
       ..invalidate(weeklySummaryReminderProvider);
     return saved;
   }

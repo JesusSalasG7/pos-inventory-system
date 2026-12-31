@@ -1,4 +1,4 @@
-"""Reglas de negocio de las subcategorías del catálogo."""
+"""Reglas de negocio de las subcategorías del catálogo de cada sucursal."""
 
 from django.db import IntegrityError, transaction
 from django.db.models import QuerySet
@@ -12,34 +12,31 @@ EDITABLE_FIELDS = frozenset({"name", "active"})
 
 
 def list_subcategories(
-    *, only_active: bool = False, category_id: int | None = None
+    branch: str, *, only_active: bool = False, category_id: int | None = None
 ) -> QuerySet[Subcategory]:
-    """Lista las subcategorías ordenadas por nombre, de una categoría o de todas."""
+    """Lista las subcategorías de la sucursal ordenadas por nombre."""
     return subcategory_repository.list_subcategories(
-        only_active=only_active, category_id=category_id
+        branch, only_active=only_active, category_id=category_id
     )
 
 
-def get_subcategory(subcategory_id: int) -> Subcategory:
-    """Devuelve la subcategoría o lanza NotFoundError `subcategory_not_found` (404)."""
-    subcategory = subcategory_repository.get_by_id(subcategory_id)
+def get_subcategory(subcategory_id: int, *, branch: str) -> Subcategory:
+    """Devuelve la subcategoría de la sucursal o lanza `subcategory_not_found` (404)."""
+    subcategory = subcategory_repository.get_by_id(subcategory_id, branch=branch)
     if subcategory is None:
         raise NotFoundError(
             "La subcategoría no existe.",
             code="subcategory_not_found",
-            meta={"subcategory_id": subcategory_id},
+            meta={"subcategory_id": subcategory_id, "branch": branch},
         )
     return subcategory
 
 
-def require_active_in_category(subcategory_id: int, category_id: int) -> Subcategory:
-    """Devuelve la subcategoría si se le puede asignar un producto de esa categoría.
-
-    Lanza `subcategory_not_found` (404) si no existe, `subcategory_category_mismatch`
-    (422) si es de otra categoría e `inactive_subcategory` (422) si está
-    desactivada. Lo usa `product_service` al crear o reclasificar.
-    """
-    subcategory = get_subcategory(subcategory_id)
+def require_active_in_category(
+    subcategory_id: int, category_id: int, *, branch: str
+) -> Subcategory:
+    """Devuelve la subcategoría si es de la sucursal y categoría indicadas y está activa."""
+    subcategory = get_subcategory(subcategory_id, branch=branch)
     if subcategory.category_id != category_id:
         raise DomainError(
             "La subcategoría no pertenece a la categoría del producto.",
@@ -57,12 +54,9 @@ def require_active_in_category(subcategory_id: int, category_id: int) -> Subcate
     return subcategory
 
 
-def create_subcategory(*, category_id: int, name: str) -> Subcategory:
-    """Crea una subcategoría activa dentro de una categoría activa.
-
-    El nombre no se repite dentro de la misma categoría, sin distinguir mayúsculas.
-    """
-    category_service.require_active(category_id)
+def create_subcategory(*, branch: str, category_id: int, name: str) -> Subcategory:
+    """Crea una subcategoría activa dentro de una categoría activa de la sucursal."""
+    category_service.require_active(category_id, branch=branch)
     name = _clean_name(category_id, name)
     try:
         with transaction.atomic():
@@ -71,17 +65,13 @@ def create_subcategory(*, category_id: int, name: str) -> Subcategory:
         raise _name_taken(name) from exc
 
 
-def update_subcategory(subcategory_id: int, **fields: object) -> Subcategory:
-    """Cambia el nombre o el estado de la subcategoría.
-
-    Las subcategorías nunca se borran: se desactivan con `active`. Una
-    subcategoría inactiva conserva sus productos, pero no admite productos nuevos.
-    """
+def update_subcategory(subcategory_id: int, *, branch: str, **fields: object) -> Subcategory:
+    """Cambia el nombre o el estado de la subcategoría de la sucursal."""
     unknown = fields.keys() - EDITABLE_FIELDS
     if unknown:
         raise ValueError(f"Campos no editables: {sorted(unknown)}")
 
-    subcategory = get_subcategory(subcategory_id)
+    subcategory = get_subcategory(subcategory_id, branch=branch)
     if "name" in fields:
         fields["name"] = _clean_name(
             subcategory.category_id, str(fields["name"]), exclude_id=subcategory.pk

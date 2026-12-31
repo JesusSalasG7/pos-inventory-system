@@ -11,15 +11,19 @@ typedef CachedActiveRate = ({ExchangeRate rate, DateTime fetchedAt});
 /// Tasa BCV guardada en caché local junto al momento en que se consultó.
 typedef CachedBcvRate = ({BcvRate rate, DateTime fetchedAt});
 
-/// Recuerda la última tasa vista en el dispositivo y guarda la caché local
-/// ligera (tasa activa, BCV, catálogo por tienda y cola de ventas offline).
+/// Recuerda la última tasa vista por tienda en el dispositivo y guarda la caché
+/// local ligera (tasa activa por tienda, BCV compartida, catálogo y cola offline).
 abstract interface class RateNoticeStorage {
-  /// Id y valor (string decimal) de la última tasa vista, o `null` si ninguna.
-  Future<({int id, String rate})?> read();
-  Future<void> save({required int id, required String rate});
+  /// Id y valor (string decimal) de la última tasa vista en la tienda, o `null`.
+  Future<({int id, String rate})?> read({required String branchCode});
+  Future<void> save({required String branchCode, required int id, required String rate});
 
-  Future<CachedActiveRate?> readCachedActiveRate();
-  Future<void> saveCachedActiveRate(ExchangeRate rate, {required DateTime fetchedAt});
+  Future<CachedActiveRate?> readCachedActiveRate({required String branchCode});
+  Future<void> saveCachedActiveRate(
+    ExchangeRate rate, {
+    required String branchCode,
+    required DateTime fetchedAt,
+  });
 
   Future<CachedBcvRate?> readCachedBcvRate();
   Future<void> saveCachedBcvRate(BcvRate rate, {required DateTime fetchedAt});
@@ -33,9 +37,9 @@ class SecureRateNoticeStorage implements RateNoticeStorage {
   SecureRateNoticeStorage([FlutterSecureStorage? storage])
     : _storage = storage ?? const FlutterSecureStorage();
 
-  static const String _key = 'last_seen_rate';
-  static const String _activeRateKey = 'cached_active_rate';
   static const String _bcvRateKey = 'cached_bcv_rate';
+  static String _lastSeenKey(String branchCode) => 'last_seen_rate_$branchCode';
+  static String _activeRateKey(String branchCode) => 'cached_active_rate_$branchCode';
 
   /// Límite de tamaño para no frenar el Keystore con catálogos muy grandes.
   static const int maxCachedJsonBytes = 256 * 1024;
@@ -43,20 +47,20 @@ class SecureRateNoticeStorage implements RateNoticeStorage {
   final FlutterSecureStorage _storage;
 
   @override
-  Future<({int id, String rate})?> read() async {
-    final parts = (await _storage.read(key: _key))?.split('|');
+  Future<({int id, String rate})?> read({required String branchCode}) async {
+    final parts = (await _storage.read(key: _lastSeenKey(branchCode)))?.split('|');
     if (parts == null || parts.length != 2) return null;
     final id = int.tryParse(parts[0]);
     return id == null ? null : (id: id, rate: parts[1]);
   }
 
   @override
-  Future<void> save({required int id, required String rate}) =>
-      _storage.write(key: _key, value: '$id|$rate');
+  Future<void> save({required String branchCode, required int id, required String rate}) =>
+      _storage.write(key: _lastSeenKey(branchCode), value: '$id|$rate');
 
   @override
-  Future<CachedActiveRate?> readCachedActiveRate() async {
-    final raw = await _storage.read(key: _activeRateKey);
+  Future<CachedActiveRate?> readCachedActiveRate({required String branchCode}) async {
+    final raw = await _storage.read(key: _activeRateKey(branchCode));
     if (raw == null || raw.isEmpty) return null;
     try {
       final map = jsonDecode(raw);
@@ -83,7 +87,11 @@ class SecureRateNoticeStorage implements RateNoticeStorage {
   }
 
   @override
-  Future<void> saveCachedActiveRate(ExchangeRate rate, {required DateTime fetchedAt}) {
+  Future<void> saveCachedActiveRate(
+    ExchangeRate rate, {
+    required String branchCode,
+    required DateTime fetchedAt,
+  }) {
     final payload = jsonEncode({
       'id': rate.id,
       'usd_to_ves_rate': rate.rate.toString(),
@@ -93,7 +101,7 @@ class SecureRateNoticeStorage implements RateNoticeStorage {
       'created_at': rate.createdAt.toUtc().toIso8601String(),
       'fetched_at': fetchedAt.toUtc().toIso8601String(),
     });
-    return _storage.write(key: _activeRateKey, value: payload);
+    return _storage.write(key: _activeRateKey(branchCode), value: payload);
   }
 
   @override
@@ -138,25 +146,43 @@ class SecureRateNoticeStorage implements RateNoticeStorage {
 
 /// Almacén volátil para tests.
 class InMemoryRateNoticeStorage implements RateNoticeStorage {
-  InMemoryRateNoticeStorage([this.value]);
+  InMemoryRateNoticeStorage([({int id, String rate})? initial]) {
+    if (initial != null) _lastSeen['VILLA_LIBERTAD'] = initial;
+  }
 
-  ({int id, String rate})? value;
-  CachedActiveRate? cachedActiveRate;
+  final Map<String, ({int id, String rate})> _lastSeen = {};
+  final Map<String, CachedActiveRate> _activeRates = {};
   CachedBcvRate? cachedBcvRate;
   final Map<String, String> jsonCache = {};
 
-  @override
-  Future<({int id, String rate})?> read() async => value;
+  ({int id, String rate})? get value => _lastSeen['VILLA_LIBERTAD'];
+  set value(({int id, String rate})? next) {
+    if (next == null) {
+      _lastSeen.remove('VILLA_LIBERTAD');
+    } else {
+      _lastSeen['VILLA_LIBERTAD'] = next;
+    }
+  }
 
   @override
-  Future<void> save({required int id, required String rate}) async => value = (id: id, rate: rate);
+  Future<({int id, String rate})?> read({required String branchCode}) async =>
+      _lastSeen[branchCode];
 
   @override
-  Future<CachedActiveRate?> readCachedActiveRate() async => cachedActiveRate;
+  Future<void> save({required String branchCode, required int id, required String rate}) async =>
+      _lastSeen[branchCode] = (id: id, rate: rate);
 
   @override
-  Future<void> saveCachedActiveRate(ExchangeRate rate, {required DateTime fetchedAt}) async {
-    cachedActiveRate = (rate: rate, fetchedAt: fetchedAt.toUtc());
+  Future<CachedActiveRate?> readCachedActiveRate({required String branchCode}) async =>
+      _activeRates[branchCode];
+
+  @override
+  Future<void> saveCachedActiveRate(
+    ExchangeRate rate, {
+    required String branchCode,
+    required DateTime fetchedAt,
+  }) async {
+    _activeRates[branchCode] = (rate: rate, fetchedAt: fetchedAt.toUtc());
   }
 
   @override

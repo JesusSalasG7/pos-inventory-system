@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:pos_app/app/router/route_names.dart';
 import 'package:pos_app/core/currency/money.dart';
 import 'package:pos_app/core/currency/money_formatter.dart';
-import 'package:pos_app/core/domain/branch.dart';
 import 'package:pos_app/core/domain/enums.dart';
 import 'package:pos_app/core/errors/failure.dart';
 import 'package:pos_app/core/l10n/strings.dart';
@@ -25,7 +24,6 @@ import 'package:pos_app/core/widgets/primary_button.dart';
 import 'package:pos_app/core/widgets/section_card.dart';
 import 'package:pos_app/core/widgets/skeleton.dart';
 import 'package:pos_app/core/widgets/stock_badge.dart';
-import 'package:pos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:pos_app/features/auth/presentation/screens/auth_scaffold.dart';
 import 'package:pos_app/features/inventory/domain/entities/inventory_movement.dart';
 import 'package:pos_app/features/inventory/domain/entities/product.dart';
@@ -155,15 +153,10 @@ class _ProductDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final product = item.product;
     final branch = ref.watch(activeBranchProvider);
-    final user = ref.watch(currentUserProvider);
     final isDynamic =
         (ref.watch(inventorySettingsControllerProvider).value?.minimumStockMode ??
             MinimumStockMode.manual) ==
         MinimumStockMode.dynamicMode;
-    final branchCount = ref.watch(
-      sessionControllerProvider.select((session) => session.branches.length),
-    );
-    final canCompareBranches = (user?.hasAllBranchesAccess ?? false) && branchCount > 1;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -303,13 +296,6 @@ class _ProductDetail extends ConsumerWidget {
             ),
           ],
         ),
-        if (canCompareBranches) ...[
-          const SizedBox(height: AppSpacing.lg),
-          SectionCard(
-            title: Strings.otherBranchesStock.toUpperCase(),
-            child: _OtherBranchesStock(productId: product.id, amount: _amount),
-          ),
-        ],
         const SizedBox(height: AppSpacing.xl),
         Text(Strings.movementsTitle, style: AppTypography.title),
         const SizedBox(height: AppSpacing.md),
@@ -326,37 +312,6 @@ class _ProductDetail extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.lg),
       ],
-    );
-  }
-}
-
-class _OtherBranchesStock extends ConsumerWidget {
-  const _OtherBranchesStock({required this.productId, required this.amount});
-
-  final int productId;
-  final String Function(Decimal value) amount;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncValueView<Map<Branch, Map<int, Decimal>>>(
-      value: ref.watch(otherBranchesStockProvider),
-      onRetry: () => ref.invalidate(otherBranchesStockProvider),
-      loading: const SkeletonBox(height: 44),
-      data: (stockByBranch) => Column(
-        children: [
-          for (final MapEntry(key: branch, value: stock) in stockByBranch.entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                children: [
-                  Expanded(child: Text(branch.name, style: AppTypography.body)),
-                  // Sin fila de inventario en esa tienda cuenta como cero.
-                  Text(amount(stock[productId] ?? Decimal.zero), style: AppTypography.amount(16)),
-                ],
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

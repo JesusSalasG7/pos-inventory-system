@@ -6,7 +6,6 @@ import 'package:pos_app/app/router/route_names.dart';
 import 'package:pos_app/core/currency/money_formatter.dart';
 import 'package:pos_app/core/formatting/date_formatter.dart';
 import 'package:pos_app/core/l10n/strings.dart';
-import 'package:pos_app/core/session/active_branch_provider.dart';
 import 'package:pos_app/core/session/current_user_provider.dart';
 import 'package:pos_app/core/theme/app_colors.dart';
 import 'package:pos_app/core/theme/app_radius.dart';
@@ -179,7 +178,6 @@ class _CashCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(currentSessionProvider);
-    final branch = ref.watch(activeBranchProvider);
 
     return SectionCard(
       title: Strings.cashTitle.toUpperCase(),
@@ -188,12 +186,7 @@ class _CashCard extends ConsumerWidget {
         onRetry: () => ref.invalidate(currentSessionProvider),
         loading: const SkeletonBox(height: 120),
         data: (current) {
-          final isOtherBranch = current != null && current.branchCode != branch?.code;
-          final title = current == null
-              ? Strings.cashCardClosed
-              : isOtherBranch
-              ? Strings.cashCardOtherBranch
-              : Strings.cashCardOpen;
+          final title = current == null ? Strings.cashCardClosed : Strings.cashCardOpen;
           final detail = current == null
               ? Strings.cashCardClosedHint
               : Strings.openedAt(DateFormatter.dateTime(current.openedAt));

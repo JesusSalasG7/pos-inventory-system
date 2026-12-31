@@ -41,8 +41,9 @@ SALES_URL = "/api/v1/sales/"
 
 
 def stocked(price: str, stock: str = "10.000", **kwargs: object) -> BranchInventory:
+    branch = kwargs.get("branch", VILLA_LIBERTAD)
     return BranchInventoryFactory(
-        product=ProductFactory(sale_price_usd=Decimal(price)),
+        product=ProductFactory(branch=branch, sale_price_usd=Decimal(price)),
         current_stock=Decimal(stock),
         **kwargs,
     )
@@ -217,7 +218,7 @@ def test_supervisor_cannot_sell_in_another_branch(supervisor: User, session: Cas
 
 
 def test_sale_uses_the_stock_of_the_session_branch(manager: User) -> None:
-    ExchangeRateFactory()
+    ExchangeRateFactory(branch=LAS_AMERICAS)
     CashSessionFactory(user=manager, branch=LAS_AMERICAS)
     here = stocked("1.00", stock="5.000", branch=LAS_AMERICAS)
     there = BranchInventoryFactory(
@@ -472,7 +473,7 @@ def test_sales_summary_total_bcv_usd_uses_bcv_rate_for_ves_payments(
 ) -> None:
     ExchangeRateFactory(usd_to_ves_rate=Decimal("150.0000"), source=RateSource.BCV)
     ExchangeRateFactory(usd_to_ves_rate=Decimal("300.0000"), source=RateSource.MANUAL)
-    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.MANUAL)
     monkeypatch.setattr(bcv_rate_service, "get_bcv_rate", lambda: None)
 
     session = CashSessionFactory(user=supervisor)

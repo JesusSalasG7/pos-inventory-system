@@ -1,13 +1,11 @@
-"""Acceso a datos de la configuración de precios."""
+"""Acceso a datos de la configuración de precios de cada sucursal."""
 
 from apps.exchange_rate.models import PricingSettings
 
-SINGLETON_ID = 1
 
-
-def get() -> PricingSettings:
-    """Devuelve la configuración; la crea con los valores por defecto si no existe."""
-    settings, _ = PricingSettings.objects.get_or_create(pk=SINGLETON_ID)
+def get(branch: str) -> PricingSettings:
+    """Devuelve la configuración de la sucursal; la crea con valores por defecto si falta."""
+    settings, _ = PricingSettings.objects.get_or_create(branch_id=branch)
     return settings
 
 

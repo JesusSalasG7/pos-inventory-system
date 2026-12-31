@@ -15,3 +15,4 @@ class CreditPaymentInput:
     currency: Currency
     amount: Decimal
     approval_reference: str = ""
+    branch: str | None = None

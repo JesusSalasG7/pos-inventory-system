@@ -42,7 +42,7 @@ def get_branch_inventory(branch: str) -> QuerySet[BranchInventory]:
 
 def get_low_stock(branch: str) -> QuerySet[BranchInventory]:
     """Lista los productos activos cuyo stock está en o por debajo del mínimo efectivo."""
-    mode = inventory_settings_service.get_settings().minimum_stock_mode
+    mode = inventory_settings_service.get_settings(branch).minimum_stock_mode
     if mode != MinimumStockMode.DYNAMIC:
         return branch_inventory_repository.list_low_stock(branch)
 
@@ -64,7 +64,9 @@ def with_effective_minimums(
         return []
 
     effective_mode = (
-        mode if mode is not None else inventory_settings_service.get_settings().minimum_stock_mode
+        mode
+        if mode is not None
+        else inventory_settings_service.get_settings(branch).minimum_stock_mode
     )
     sales_windows = {}
     if effective_mode == MinimumStockMode.DYNAMIC:
@@ -122,7 +124,7 @@ def set_minimum_stock(branch: str, product_id: int, minimum_stock: Decimal) -> B
     minimum_stock = quantize_quantity(minimum_stock)
     if minimum_stock < 0:
         raise _invalid_quantity("El stock mínimo no puede ser negativo.", minimum_stock)
-    product_service.get_product(product_id)
+    product_service.get_product(product_id, branch=branch)
     inventory = branch_inventory_repository.get_or_create(branch, product_id)
     return branch_inventory_repository.set_minimum_stock(inventory, minimum_stock)
 
@@ -183,7 +185,7 @@ def register_entry(
     """
     _require_branch_access(user, branch)
     quantity = _positive_quantity(quantity)
-    if not product_service.get_product(product_id).active:
+    if not product_service.get_product(product_id, branch=branch).active:
         raise InactiveProductError(meta={"product_ids": [product_id]})
 
     with transaction.atomic():
@@ -204,7 +206,7 @@ def register_waste(
     """
     _require_branch_access(user, branch)
     quantity = _positive_quantity(quantity)
-    product_service.get_product(product_id)
+    product_service.get_product(product_id, branch=branch)
 
     with transaction.atomic():
         inventory = _lock_one(branch, product_id, create=False)
@@ -232,7 +234,7 @@ def register_adjustment(
     counted_stock = quantize_quantity(counted_stock)
     if counted_stock < 0:
         raise _invalid_quantity("El stock contado no puede ser negativo.", counted_stock)
-    product_service.get_product(product_id)
+    product_service.get_product(product_id, branch=branch)
 
     with transaction.atomic():
         inventory = _lock_one(branch, product_id, create=True)

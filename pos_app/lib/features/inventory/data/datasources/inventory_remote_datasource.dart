@@ -19,10 +19,15 @@ class InventoryRemoteDataSource {
     return response.data!['count'] as int;
   }
 
-  Future<Paginated<ProductDto>> fetchProducts({required int page, bool onlyActive = false}) async {
+  Future<Paginated<ProductDto>> fetchProducts({
+    required String branchCode,
+    required int page,
+    bool onlyActive = false,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       'products/',
       queryParameters: {
+        'branch': branchCode,
         'page': page,
         'page_size': Paginated.maxPageSize,
         if (onlyActive) 'active': 'true',
@@ -42,84 +47,128 @@ class InventoryRemoteDataSource {
     return Paginated.fromJson(response.data!, BranchStockDto.fromJson);
   }
 
-  Future<Paginated<CategoryDto>> fetchCategories({required int page}) async {
+  Future<Paginated<CategoryDto>> fetchCategories({
+    required String branchCode,
+    required int page,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       'categories/',
-      queryParameters: {'page': page, 'page_size': Paginated.maxPageSize},
+      queryParameters: {'branch': branchCode, 'page': page, 'page_size': Paginated.maxPageSize},
     );
     return Paginated.fromJson(response.data!, CategoryDto.fromJson);
   }
 
-  Future<CategoryDto> createCategory(String name, {String icon = ''}) async {
+  Future<CategoryDto> createCategory({
+    required String branchCode,
+    required String name,
+    String icon = '',
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       'categories/',
-      data: {'name': name, 'icon': icon},
+      data: {'branch': branchCode, 'name': name, 'icon': icon},
     );
     return CategoryDto.fromJson(response.data!);
   }
 
   Future<CategoryDto> updateCategory(
     int categoryId, {
+    required String branchCode,
     String? name,
     String? icon,
     bool? active,
   }) async {
     final response = await _dio.patch<Map<String, dynamic>>(
       'categories/$categoryId/',
-      data: {'name': ?name, 'icon': ?icon, 'active': ?active},
+      data: {'branch': branchCode, 'name': ?name, 'icon': ?icon, 'active': ?active},
     );
     return CategoryDto.fromJson(response.data!);
   }
 
-  Future<Paginated<SubcategoryDto>> fetchSubcategories({required int page}) async {
+  Future<Paginated<SubcategoryDto>> fetchSubcategories({
+    required String branchCode,
+    required int page,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       'subcategories/',
-      queryParameters: {'page': page, 'page_size': Paginated.maxPageSize},
+      queryParameters: {'branch': branchCode, 'page': page, 'page_size': Paginated.maxPageSize},
     );
     return Paginated.fromJson(response.data!, SubcategoryDto.fromJson);
   }
 
-  Future<SubcategoryDto> createSubcategory({required int categoryId, required String name}) async {
+  Future<SubcategoryDto> createSubcategory({
+    required String branchCode,
+    required int categoryId,
+    required String name,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       'subcategories/',
-      data: {'category': categoryId, 'name': name},
+      data: {'branch': branchCode, 'category': categoryId, 'name': name},
     );
     return SubcategoryDto.fromJson(response.data!);
   }
 
-  Future<SubcategoryDto> updateSubcategory(int subcategoryId, {String? name, bool? active}) async {
+  Future<SubcategoryDto> updateSubcategory(
+    int subcategoryId, {
+    required String branchCode,
+    String? name,
+    bool? active,
+  }) async {
     final response = await _dio.patch<Map<String, dynamic>>(
       'subcategories/$subcategoryId/',
-      data: {'name': ?name, 'active': ?active},
+      data: {'branch': branchCode, 'name': ?name, 'active': ?active},
     );
     return SubcategoryDto.fromJson(response.data!);
   }
 
-  Future<ProductDto> createProduct(Map<String, dynamic> body) async {
-    final response = await _dio.post<Map<String, dynamic>>('products/', data: body);
+  Future<ProductDto> createProduct({
+    required String branchCode,
+    required Map<String, dynamic> body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      'products/',
+      queryParameters: {'branch': branchCode},
+      data: body,
+    );
     return ProductDto.fromJson(response.data!);
   }
 
-  Future<ProductDto> updateProduct(int productId, Map<String, dynamic> body) async {
-    final response = await _dio.patch<Map<String, dynamic>>('products/$productId/', data: body);
+  Future<ProductDto> updateProduct(
+    int productId, {
+    required String branchCode,
+    required Map<String, dynamic> body,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      'products/$productId/',
+      queryParameters: {'branch': branchCode},
+      data: body,
+    );
     return ProductDto.fromJson(response.data!);
   }
 
-  Future<ProductDto> toggleProductActive(int productId) async {
-    final response = await _dio.post<Map<String, dynamic>>('products/$productId/toggle-active/');
+  Future<ProductDto> toggleProductActive(int productId, {required String branchCode}) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      'products/$productId/toggle-active/',
+      queryParameters: {'branch': branchCode},
+    );
     return ProductDto.fromJson(response.data!);
   }
 
-  /// Configuración global del stock mínimo (`inventory-settings/`).
-  Future<InventorySettingsDto> fetchInventorySettings() async {
-    final response = await _dio.get<Map<String, dynamic>>('inventory-settings/');
+  /// Configuración del stock mínimo de la tienda (`inventory-settings/`).
+  Future<InventorySettingsDto> fetchInventorySettings({required String branchCode}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      'inventory-settings/',
+      queryParameters: {'branch': branchCode},
+    );
     return InventorySettingsDto.fromJson(response.data!);
   }
 
-  Future<InventorySettingsDto> updateInventorySettings({required String minimumStockMode}) async {
+  Future<InventorySettingsDto> updateInventorySettings({
+    required String branchCode,
+    required String minimumStockMode,
+  }) async {
     final response = await _dio.patch<Map<String, dynamic>>(
       'inventory-settings/',
-      data: {'minimum_stock_mode': minimumStockMode},
+      data: {'branch': branchCode, 'minimum_stock_mode': minimumStockMode},
     );
     return InventorySettingsDto.fromJson(response.data!);
   }

@@ -116,7 +116,7 @@ def get_group_performance(filters: StatisticsFilters) -> GroupReport:
         )
     else:
         level = GroupLevel.SUBCATEGORY
-        category_name = category_service.get_category(category_id).name
+        category_name = category_service.get_category(category_id, branch=filters.branch).name
         rows = sales_stats_service.get_totals_by_subcategory(
             branch=filters.branch,
             start=start,
@@ -288,9 +288,11 @@ def _scope(filters: StatisticsFilters) -> tuple[Period, int | None]:
 
     category_id = filters.category_id
     if category_id is not None:
-        category_service.get_category(category_id)
+        category_service.get_category(category_id, branch=filters.branch)
     if filters.subcategory_id is not None:
-        subcategory = subcategory_service.get_subcategory(filters.subcategory_id)
+        subcategory = subcategory_service.get_subcategory(
+            filters.subcategory_id, branch=filters.branch
+        )
         if category_id is not None and subcategory.category_id != category_id:
             raise DomainError(
                 "La subcategoría no pertenece a la categoría indicada.",

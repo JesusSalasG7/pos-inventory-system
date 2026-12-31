@@ -56,19 +56,19 @@ final class RateNoticeStorageProvider
 
 String _$rateNoticeStorageHash() => r'b79dfd16e43671070a30074a6bdb44cae9589fa6';
 
-/// Detecta los cambios de tasa comparando la activa con la última vista en el
-/// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
+/// Detecta los cambios de tasa de la tienda activa comparando contra la última
+/// vista en el dispositivo para esa misma tienda.
 
 @ProviderFor(RateChangeNoticeController)
 final rateChangeNoticeControllerProvider =
     RateChangeNoticeControllerProvider._();
 
-/// Detecta los cambios de tasa comparando la activa con la última vista en el
-/// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
+/// Detecta los cambios de tasa de la tienda activa comparando contra la última
+/// vista en el dispositivo para esa misma tienda.
 final class RateChangeNoticeControllerProvider
     extends $NotifierProvider<RateChangeNoticeController, RateChangeNotice?> {
-  /// Detecta los cambios de tasa comparando la activa con la última vista en el
-  /// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
+  /// Detecta los cambios de tasa de la tienda activa comparando contra la última
+  /// vista en el dispositivo para esa misma tienda.
   RateChangeNoticeControllerProvider._()
     : super(
         from: null,
@@ -97,10 +97,10 @@ final class RateChangeNoticeControllerProvider
 }
 
 String _$rateChangeNoticeControllerHash() =>
-    r'da1436eb301f01189d119557601201d5882bbf0e';
+    r'd0584ccef8fb89e980a8a2bd5909d26738b7b7c0';
 
-/// Detecta los cambios de tasa comparando la activa con la última vista en el
-/// dispositivo. La primera tasa que se ve no avisa: solo se recuerda.
+/// Detecta los cambios de tasa de la tienda activa comparando contra la última
+/// vista en el dispositivo para esa misma tienda.
 
 abstract class _$RateChangeNoticeController
     extends $Notifier<RateChangeNotice?> {

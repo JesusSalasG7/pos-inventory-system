@@ -1,4 +1,4 @@
-"""Reglas de negocio de los clientes a crédito."""
+"""Reglas de negocio de los clientes a crédito de cada sucursal."""
 
 from django.db import IntegrityError, transaction
 from django.db.models import QuerySet
@@ -7,7 +7,7 @@ from django.utils import timezone
 from apps.auth.models import User
 from apps.credits.models import Customer
 from apps.credits.repositories import customer_repository
-from core.branch_scope import has_all_branches_access, resolve_branch
+from core.branch_scope import resolve_branch
 from core.exceptions import DomainError, NotFoundError
 
 EDITABLE_FIELDS = frozenset({"name", "tax_id", "phone", "credit_days", "active"})
@@ -22,13 +22,10 @@ def list_customers(
     only_active: bool = False,
     with_debt: bool = False,
 ) -> QuerySet[Customer]:
-    """Lista clientes con lo que deben en la sucursal resuelta con `resolve_branch`.
-
-    Los clientes son de todo el negocio; las deudas, de cada sucursal. Un
-    MANAGER con acceso a todas que no indica ninguna ve la deuda total.
-    """
+    """Lista clientes de la sucursal resuelta con `resolve_branch` y sus saldos."""
+    resolved = resolve_branch(user, branch)
     return customer_repository.list_customers(
-        branch=scope_branch(user, branch),
+        branch=resolved,
         today=timezone.localdate(),
         search=(search or "").strip() or None,
         only_active=only_active,
@@ -37,22 +34,19 @@ def list_customers(
 
 
 def get_customer(customer_id: int, user: User, *, branch: str | None = None) -> Customer:
-    """Devuelve el cliente con sus saldos o lanza `customer_not_found` (404)."""
+    """Devuelve el cliente de la sucursal con sus saldos o lanza `customer_not_found` (404)."""
+    resolved = resolve_branch(user, branch)
     customer = customer_repository.get_with_balance(
-        customer_id, branch=scope_branch(user, branch), today=timezone.localdate()
+        customer_id, branch=resolved, today=timezone.localdate()
     )
     if customer is None:
         raise _not_found(customer_id)
     return customer
 
 
-def require_active(customer_id: int) -> Customer:
-    """Devuelve el cliente si se le puede vender a crédito.
-
-    Lanza `customer_not_found` (404) si no existe e `inactive_customer` (422)
-    si está desactivado. Lo usa `sale_service` al vender a crédito.
-    """
-    customer = customer_repository.get_by_id(customer_id)
+def require_active(customer_id: int, *, branch: str) -> Customer:
+    """Devuelve el cliente si pertenece a la sucursal y admite ventas a crédito."""
+    customer = customer_repository.get_by_id(customer_id, branch=branch)
     if customer is None:
         raise _not_found(customer_id)
     if not customer.active:
@@ -66,15 +60,22 @@ def require_active(customer_id: int) -> Customer:
 
 
 def create_customer(
-    *, user: User, name: str, tax_id: str = "", phone: str = "", credit_days: int = 7
+    *,
+    user: User,
+    branch: str,
+    name: str,
+    tax_id: str = "",
+    phone: str = "",
+    credit_days: int = 7,
 ) -> Customer:
-    """Crea un cliente activo. La cédula o RIF, si se indica, no se repite."""
+    """Crea un cliente activo en la sucursal. La cédula/RIF no se repite en la misma sede."""
     name = _clean_name(name)
-    tax_id = _clean_tax_id(tax_id)
+    tax_id = _clean_tax_id(branch, tax_id)
     validate_credit_days(credit_days)
     try:
         with transaction.atomic():
             customer = customer_repository.create(
+                branch=branch,
                 name=name,
                 tax_id=tax_id,
                 phone=phone.strip(),
@@ -83,26 +84,25 @@ def create_customer(
             )
     except IntegrityError as exc:
         raise _tax_id_taken(tax_id) from exc
-    return get_customer(customer.pk, user)
+    return get_customer(customer.pk, user, branch=branch)
 
 
-def update_customer(customer_id: int, user: User, **fields: object) -> Customer:
-    """Cambia los datos del cliente. Nunca se borra: se desactiva con `active`.
-
-    Un cliente inactivo conserva sus deudas y puede seguir abonando, pero no
-    se le vende más a crédito.
-    """
+def update_customer(
+    customer_id: int, user: User, *, branch: str | None = None, **fields: object
+) -> Customer:
+    """Cambia los datos del cliente de la sucursal. Nunca se borra: se desactiva con `active`."""
     unknown = fields.keys() - EDITABLE_FIELDS
     if unknown:
         raise ValueError(f"Campos no editables: {sorted(unknown)}")
 
-    customer = customer_repository.get_by_id(customer_id)
+    resolved = resolve_branch(user, branch)
+    customer = customer_repository.get_by_id(customer_id, branch=resolved)
     if customer is None:
         raise _not_found(customer_id)
     if "name" in fields:
         fields["name"] = _clean_name(str(fields["name"]))
     if "tax_id" in fields:
-        fields["tax_id"] = _clean_tax_id(str(fields["tax_id"]), exclude_id=customer.pk)
+        fields["tax_id"] = _clean_tax_id(resolved, str(fields["tax_id"]), exclude_id=customer.pk)
     if "phone" in fields:
         fields["phone"] = str(fields["phone"]).strip()
     if "credit_days" in fields:
@@ -113,7 +113,7 @@ def update_customer(customer_id: int, user: User, **fields: object) -> Customer:
                 customer_repository.update(customer, **fields)
         except IntegrityError as exc:
             raise _tax_id_taken(str(fields.get("tax_id", customer.tax_id))) from exc
-    return get_customer(customer.pk, user)
+    return get_customer(customer.pk, user, branch=resolved)
 
 
 def validate_credit_days(days: int) -> None:
@@ -127,10 +127,8 @@ def validate_credit_days(days: int) -> None:
         )
 
 
-def scope_branch(user: User, branch: str | None) -> str | None:
-    """Sucursal de la consulta; None para un MANAGER con acceso a todas que no indica ninguna."""
-    if branch is None and has_all_branches_access(user):
-        return None
+def scope_branch(user: User, branch: str | None) -> str:
+    """Resuelve estrictamente la sucursal de la consulta."""
     return resolve_branch(user, branch)
 
 
@@ -145,9 +143,9 @@ def _clean_name(name: str) -> str:
     return name
 
 
-def _clean_tax_id(tax_id: str, *, exclude_id: int | None = None) -> str:
+def _clean_tax_id(branch: str, tax_id: str, *, exclude_id: int | None = None) -> str:
     tax_id = tax_id.strip().upper()
-    if tax_id and customer_repository.exists_by_tax_id(tax_id, exclude_id=exclude_id):
+    if tax_id and customer_repository.exists_by_tax_id(branch, tax_id, exclude_id=exclude_id):
         raise _tax_id_taken(tax_id)
     return tax_id
 

@@ -390,8 +390,14 @@ paths:
   /api/v1/cash-sessions/current/:
     get:
       operationId: cash_sessions_current
-      description: Caja abierta del usuario. Responde 409 `no_open_session` si no
-        tiene.
+      description: Caja abierta del usuario en la sucursal. Responde 409 `no_open_session`
+        si no tiene.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal.
       tags:
       - cash-sessions
       security:
@@ -406,13 +412,18 @@ paths:
   /api/v1/categories/:
     get:
       operationId: categories_list
-      description: Categorías del catálogo, ordenadas por nombre.
+      description: Categorías del catálogo de la sucursal, ordenadas por nombre.
       parameters:
       - in: query
         name: active
         schema:
           type: boolean
         description: Solo categorías activas.
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - name: page
         required: false
         in: query
@@ -438,7 +449,7 @@ paths:
           description: ''
     post:
       operationId: categories_create
-      description: Crea una categoría activa.
+      description: Crea una categoría activa en la sucursal.
       tags:
       - categories
       requestBody:
@@ -467,6 +478,11 @@ paths:
       operationId: categories_retrieve
       description: Lectura para SUPERVISOR y MANAGER; escritura solo para MANAGER.
       parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: path
         name: id
         schema:
@@ -485,7 +501,8 @@ paths:
           description: ''
     patch:
       operationId: categories_partial_update
-      description: Cambia el nombre o activa/desactiva la categoría.
+      description: Cambia el nombre, el sticker o activa/desactiva la categoría de
+        la sucursal.
       parameters:
       - in: path
         name: id
@@ -572,7 +589,8 @@ paths:
   /api/v1/customers/:
     get:
       operationId: customers_list
-      description: Clientes ordenados por nombre, con lo que deben en la sucursal.
+      description: Clientes de la sucursal ordenados por nombre, con lo que deben
+        en ella.
       parameters:
       - in: query
         name: active
@@ -620,7 +638,7 @@ paths:
           description: ''
     post:
       operationId: customers_create
-      description: Registra un cliente activo.
+      description: Registra un cliente activo en la sucursal.
       tags:
       - credits
       requestBody:
@@ -652,7 +670,7 @@ paths:
         name: branch
         schema:
           type: string
-        description: Código de la sucursal de las deudas.
+        description: Código de la sucursal de los clientes y deudas.
       - in: path
         name: id
         schema:
@@ -671,7 +689,7 @@ paths:
           description: ''
     patch:
       operationId: customers_partial_update
-      description: Cambia los datos del cliente o lo activa/desactiva.
+      description: Cambia los datos del cliente de la sucursal o lo activa/desactiva.
       parameters:
       - in: path
         name: id
@@ -703,13 +721,13 @@ paths:
   /api/v1/customers/{id}/payments/:
     get:
       operationId: customers_payments_list
-      description: Abonos del cliente, del más reciente al más antiguo.
+      description: Abonos del cliente en la sucursal, del más reciente al más antiguo.
       parameters:
       - in: query
         name: branch
         schema:
           type: string
-        description: Código de la sucursal de las deudas.
+        description: Código de la sucursal de los clientes y deudas.
       - in: path
         name: id
         schema:
@@ -740,11 +758,7 @@ paths:
           description: ''
     post:
       operationId: customers_payments_create
-      description: |-
-        Cobra un abono en la caja abierta del usuario.
-
-        Los bolívares se pasan a USD con la tasa del BCV del día. El abono se
-        reparte entre las deudas del cliente, la que vence antes primero.
+      description: Cobra un abono en la caja abierta del usuario.
       parameters:
       - in: path
         name: id
@@ -777,8 +791,14 @@ paths:
   /api/v1/exchange-rates/:
     get:
       operationId: exchange_rates_list
-      description: Histórico de tasas, de la más reciente a la más antigua.
+      description: Histórico de tasas de la sucursal, de la más reciente a la más
+        antigua.
       parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - name: page
         required: false
         in: query
@@ -804,20 +824,21 @@ paths:
           description: ''
     post:
       operationId: exchange_rates_create
-      description: Registra una nueva tasa, que pasa a ser la activa.
+      description: Registra una nueva tasa manual en la sucursal, que pasa a ser su
+        activa.
       tags:
       - exchange-rates
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ExchangeRate'
+              $ref: '#/components/schemas/ExchangeRateCreate'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ExchangeRate'
+              $ref: '#/components/schemas/ExchangeRateCreate'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ExchangeRate'
+              $ref: '#/components/schemas/ExchangeRateCreate'
         required: true
       security:
       - jwtAuth: []
@@ -831,10 +852,7 @@ paths:
   /api/v1/exchange-rates/bcv/:
     get:
       operationId: exchange_rates_bcv
-      description: |-
-        Tasa oficial del BCV, solo como referencia: no cambia la tasa activa.
-
-        Responde 503 `bcv_rate_unavailable` si la fuente externa no responde.
+      description: Tasa oficial del BCV (compartida), solo como referencia.
       tags:
       - exchange-rates
       security:
@@ -849,11 +867,13 @@ paths:
   /api/v1/exchange-rates/bcv/sync/:
     post:
       operationId: exchange_rates_bcv_sync
-      description: |-
-        Sincroniza ahora la tasa activa con la del BCV.
-
-        Responde 201 con la tasa nueva si el BCV publicó una, o 200 con la tasa
-        activa si no cambió. Responde 503 `bcv_rate_unavailable` si el BCV no responde.
+      description: Sincroniza ahora la tasa activa de la sucursal con la del BCV.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       tags:
       - exchange-rates
       security:
@@ -874,7 +894,14 @@ paths:
   /api/v1/exchange-rates/current/:
     get:
       operationId: exchange_rates_current
-      description: Tasa activa. Responde 409 `exchange_rate_not_set` si no hay ninguna.
+      description: Tasa activa de la sucursal. Responde 409 `exchange_rate_not_set`
+        si no hay ninguna.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       tags:
       - exchange-rates
       security:
@@ -922,7 +949,13 @@ paths:
   /api/v1/inventory-settings/:
     get:
       operationId: inventory_settings_retrieve
-      description: Modo vigente para calcular el stock mínimo (manual o dinámico).
+      description: Modo vigente para calcular el stock mínimo en la sucursal.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       tags:
       - inventory-settings
       security:
@@ -936,20 +969,20 @@ paths:
           description: ''
     patch:
       operationId: inventory_settings_partial_update
-      description: Cambia entre stock mínimo manual y dinámico para todo el negocio.
+      description: Cambia entre stock mínimo manual y dinámico en la sucursal.
       tags:
       - inventory-settings
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedInventorySettings'
+              $ref: '#/components/schemas/PatchedInventorySettingsUpdate'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedInventorySettings'
+              $ref: '#/components/schemas/PatchedInventorySettingsUpdate'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedInventorySettings'
+              $ref: '#/components/schemas/PatchedInventorySettingsUpdate'
       security:
       - jwtAuth: []
       responses:
@@ -1119,7 +1152,13 @@ paths:
   /api/v1/pricing-settings/:
     get:
       operationId: pricing_settings_retrieve
-      description: Modo de tasa y redondeo en bolívares vigentes.
+      description: Modo de tasa y redondeo en bolívares vigentes de la sucursal.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       tags:
       - pricing-settings
       security:
@@ -1133,21 +1172,20 @@ paths:
           description: ''
     patch:
       operationId: pricing_settings_partial_update
-      description: Cambia el modo de tasa o el redondeo. Al volver al BCV se activa
-        su tasa.
+      description: Cambia el modo de tasa o el redondeo en la sucursal.
       tags:
       - pricing-settings
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedPricingSettings'
+              $ref: '#/components/schemas/PatchedPricingSettingsUpdate'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedPricingSettings'
+              $ref: '#/components/schemas/PatchedPricingSettingsUpdate'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedPricingSettings'
+              $ref: '#/components/schemas/PatchedPricingSettingsUpdate'
       security:
       - jwtAuth: []
       responses:
@@ -1160,13 +1198,18 @@ paths:
   /api/v1/products/:
     get:
       operationId: products_list
-      description: Catálogo de productos, ordenado por nombre.
+      description: Catálogo de productos de la sucursal, ordenado por nombre.
       parameters:
       - in: query
         name: active
         schema:
           type: boolean
         description: Solo productos activos.
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: query
         name: category
         schema:
@@ -1207,7 +1250,13 @@ paths:
           description: ''
     post:
       operationId: products_create
-      description: Crea un producto con stock cero en todas las sucursales activas.
+      description: Crea un producto en la sucursal con stock inicial cero.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       tags:
       - products
       requestBody:
@@ -1236,6 +1285,11 @@ paths:
       operationId: products_retrieve
       description: Lectura para SUPERVISOR y MANAGER; escritura solo para MANAGER.
       parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: path
         name: id
         schema:
@@ -1254,8 +1308,13 @@ paths:
           description: ''
     patch:
       operationId: products_partial_update
-      description: Actualiza los campos enviados. No afecta a ventas ya facturadas.
+      description: Actualiza los campos enviados en el producto de la sucursal.
       parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: path
         name: id
         schema:
@@ -1286,8 +1345,13 @@ paths:
   /api/v1/products/{id}/toggle-active/:
     post:
       operationId: products_toggle_active
-      description: Activa o desactiva el producto.
+      description: Activa o desactiva el producto de la sucursal.
       parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: path
         name: id
         schema:
@@ -1485,6 +1549,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sale'
           description: ''
+    delete:
+      operationId: sales_delete
+      description: Elimina (anula) una venta del día actual y repone el stock vendido.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sales
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/sales/reports/summary/:
     get:
       operationId: sales_reports_summary
@@ -1842,13 +1922,18 @@ paths:
   /api/v1/subcategories/:
     get:
       operationId: subcategories_list
-      description: Subcategorías del catálogo, ordenadas por nombre.
+      description: Subcategorías del catálogo de la sucursal, ordenadas por nombre.
       parameters:
       - in: query
         name: active
         schema:
           type: boolean
         description: Solo subcategorías activas.
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: query
         name: category
         schema:
@@ -1879,7 +1964,7 @@ paths:
           description: ''
     post:
       operationId: subcategories_create
-      description: Crea una subcategoría activa dentro de una categoría.
+      description: Crea una subcategoría activa dentro de una categoría de la sucursal.
       tags:
       - subcategories
       requestBody:
@@ -1908,6 +1993,11 @@ paths:
       operationId: subcategories_retrieve
       description: Lectura para SUPERVISOR y MANAGER; escritura solo para MANAGER.
       parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        description: Código de la sucursal. Por defecto, la asignada al usuario.
       - in: path
         name: id
         schema:
@@ -1926,7 +2016,7 @@ paths:
           description: ''
     patch:
       operationId: subcategories_partial_update
-      description: Cambia el nombre o activa/desactiva la subcategoría.
+      description: Cambia el nombre o activa/desactiva la subcategoría de la sucursal.
       parameters:
       - in: path
         name: id
@@ -2325,6 +2415,9 @@ components:
         id:
           type: integer
           readOnly: true
+        branch:
+          type: string
+          readOnly: true
         name:
           type: string
           readOnly: true
@@ -2336,12 +2429,16 @@ components:
           readOnly: true
       required:
       - active
+      - branch
       - icon
       - id
       - name
     CategoryCreate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         name:
           type: string
           maxLength: 100
@@ -2566,6 +2663,9 @@ components:
     CreditPaymentCreate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         method:
           $ref: '#/components/schemas/MethodEnum'
         currency:
@@ -2592,13 +2692,16 @@ components:
     Customer:
       type: object
       description: |-
-        Cliente con lo que debe en la sucursal consultada.
+        Cliente de la sucursal con lo que debe en ella.
 
         `balance_ves` es el saldo en bolívares a la tasa del BCV del día
         (`payment_rate`): lo que pagaría hoy si abonara todo en bolívares.
       properties:
         id:
           type: integer
+          readOnly: true
+        branch:
+          type: string
           readOnly: true
         name:
           type: string
@@ -2653,6 +2756,7 @@ components:
       - active
       - balance_usd
       - balance_ves
+      - branch
       - created_at
       - credit_days
       - id
@@ -2666,6 +2770,9 @@ components:
     CustomerCreate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         name:
           type: string
           maxLength: 150
@@ -2687,6 +2794,9 @@ components:
       properties:
         id:
           type: integer
+          readOnly: true
+        branch:
+          type: string
           readOnly: true
         usd_to_ves_rate:
           type: string
@@ -2710,11 +2820,24 @@ components:
           format: date-time
           readOnly: true
       required:
+      - branch
       - created_at
       - created_by
       - effective_date
       - id
       - source
+      - usd_to_ves_rate
+    ExchangeRateCreate:
+      type: object
+      properties:
+        branch:
+          type: string
+          maxLength: 20
+        usd_to_ves_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+      required:
       - usd_to_ves_rate
     GroupPerformance:
       type: object
@@ -2918,8 +3041,13 @@ components:
     InventorySettings:
       type: object
       properties:
+        branch:
+          type: string
+          readOnly: true
         minimum_stock_mode:
           $ref: '#/components/schemas/MinimumStockModeEnum'
+      required:
+      - branch
     KpiChanges:
       type: object
       description: 'Variación %; `margin` va en puntos porcentuales. Nulo: sin base
@@ -3560,6 +3688,9 @@ components:
     PatchedCategoryUpdate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         name:
           type: string
           maxLength: 100
@@ -3571,6 +3702,9 @@ components:
     PatchedCustomerUpdate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         name:
           type: string
           maxLength: 150
@@ -3587,9 +3721,12 @@ components:
           description: Plazo propuesto.
         active:
           type: boolean
-    PatchedInventorySettings:
+    PatchedInventorySettingsUpdate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         minimum_stock_mode:
           $ref: '#/components/schemas/MinimumStockModeEnum'
     PatchedMinimumStock:
@@ -3602,9 +3739,12 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
-    PatchedPricingSettings:
+    PatchedPricingSettingsUpdate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         rate_mode:
           $ref: '#/components/schemas/RateModeEnum'
         round_ves_up:
@@ -3614,6 +3754,9 @@ components:
       properties:
         id:
           type: integer
+          readOnly: true
+        branch:
+          type: string
           readOnly: true
         name:
           type: string
@@ -3651,6 +3794,9 @@ components:
     PatchedSubcategoryUpdate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         name:
           type: string
           maxLength: 100
@@ -3743,15 +3889,23 @@ components:
     PricingSettings:
       type: object
       properties:
+        branch:
+          type: string
+          readOnly: true
         rate_mode:
           $ref: '#/components/schemas/RateModeEnum'
         round_ves_up:
           type: boolean
+      required:
+      - branch
     Product:
       type: object
       properties:
         id:
           type: integer
+          readOnly: true
+        branch:
+          type: string
           readOnly: true
         name:
           type: string
@@ -3788,6 +3942,7 @@ components:
           readOnly: true
       required:
       - active
+      - branch
       - category
       - category_icon
       - category_name
@@ -4233,6 +4388,15 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_by:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -4249,6 +4413,8 @@ components:
           readOnly: true
       required:
       - branch
+      - cancelled_at
+      - cancelled_by
       - cash_session
       - created_at
       - credit_due_date
@@ -4459,6 +4625,9 @@ components:
         id:
           type: integer
           readOnly: true
+        branch:
+          type: string
+          readOnly: true
         category:
           type: integer
           readOnly: true
@@ -4470,12 +4639,16 @@ components:
           readOnly: true
       required:
       - active
+      - branch
       - category
       - id
       - name
     SubcategoryCreate:
       type: object
       properties:
+        branch:
+          type: string
+          maxLength: 20
         category:
           type: integer
           minimum: 1

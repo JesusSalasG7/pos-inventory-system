@@ -31,11 +31,11 @@ class CashSession(TimeStampedModel):
     class Meta:
         ordering = ["-opened_at"]
         constraints = [
-            # Un usuario solo puede tener una caja abierta a la vez.
+            # Un usuario solo puede tener una caja abierta por sucursal a la vez.
             models.UniqueConstraint(
-                fields=["user"],
+                fields=["user", "branch"],
                 condition=Q(closed_at__isnull=True),
-                name="unique_open_cash_session_per_user",
+                name="unique_open_cash_session_per_user_and_branch",
             ),
         ]
 

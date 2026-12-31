@@ -1,4 +1,4 @@
-"""Configuración de inventario del negocio: una sola fila."""
+"""Configuración de inventario de cada sucursal."""
 
 from django.db import models
 
@@ -7,8 +7,15 @@ from core.models import TimeStampedModel
 
 
 class InventorySettings(TimeStampedModel):
-    """Cómo se calcula el stock mínimo de reposición. La fila única tiene `pk=1`."""
+    """Cómo se calcula el stock mínimo de reposición en una sucursal."""
 
+    branch = models.OneToOneField(
+        "branches.Branch",
+        to_field="code",
+        db_column="branch",
+        on_delete=models.PROTECT,
+        related_name="inventory_settings",
+    )
     # MANUAL: usa `BranchInventory.minimum_stock`. DYNAMIC: calcula según ventas.
     minimum_stock_mode = models.CharField(
         max_length=10, choices=MinimumStockMode.choices, default=MinimumStockMode.MANUAL
@@ -18,4 +25,4 @@ class InventorySettings(TimeStampedModel):
         verbose_name_plural = "inventory settings"
 
     def __str__(self) -> str:
-        return f"Stock mínimo {self.minimum_stock_mode}"
+        return f"Stock mínimo {self.minimum_stock_mode} @ {self.branch_id}"

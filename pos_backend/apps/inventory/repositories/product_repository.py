@@ -1,4 +1,4 @@
-"""Acceso a datos del catálogo de productos."""
+"""Acceso a datos del catálogo de productos de una sucursal."""
 
 from collections.abc import Iterable
 from decimal import Decimal
@@ -10,14 +10,19 @@ from core.enums import UnitOfMeasure
 
 
 def list_products(
+    branch: str,
     *,
     only_active: bool = False,
     category_id: int | None = None,
     subcategory_id: int | None = None,
     search: str | None = None,
 ) -> QuerySet[Product]:
-    """Lista el catálogo con filtros opcionales, ordenado por nombre."""
-    queryset = Product.objects.select_related("category", "subcategory").order_by("name", "id")
+    """Lista el catálogo de la sucursal con filtros opcionales, ordenado por nombre."""
+    queryset = (
+        Product.objects.select_related("category", "subcategory")
+        .filter(branch_id=branch)
+        .order_by("name", "id")
+    )
     if only_active:
         queryset = queryset.filter(active=True)
     if category_id is not None:
@@ -29,19 +34,22 @@ def list_products(
     return queryset
 
 
-def get_by_id(product_id: int) -> Product | None:
-    """Devuelve el producto o None si no existe."""
-    return Product.objects.select_related("category", "subcategory").filter(pk=product_id).first()
+def get_by_id(product_id: int, *, branch: str | None = None) -> Product | None:
+    """Devuelve el producto (filtrado por sucursal si se indica) o None si no existe."""
+    queryset = Product.objects.select_related("category", "subcategory").filter(pk=product_id)
+    if branch is not None:
+        queryset = queryset.filter(branch_id=branch)
+    return queryset.first()
 
 
-def get_active_by_ids(product_ids: Iterable[int]) -> dict[int, Product]:
-    """Devuelve los productos activos indexados por id, en una sola consulta."""
-    return Product.objects.filter(active=True).in_bulk(list(product_ids))
+def get_active_by_ids(branch: str, product_ids: Iterable[int]) -> dict[int, Product]:
+    """Devuelve los productos activos de la sucursal indexados por id."""
+    return Product.objects.filter(branch_id=branch, active=True).in_bulk(list(product_ids))
 
 
-def exists_by_name(name: str, *, exclude_id: int | None = None) -> bool:
-    """Indica si ya hay un producto con ese nombre, sin distinguir mayúsculas."""
-    queryset = Product.objects.filter(name__iexact=name)
+def exists_by_name(branch: str, name: str, *, exclude_id: int | None = None) -> bool:
+    """Indica si ya hay un producto con ese nombre en la sucursal, sin distinguir mayúsculas."""
+    queryset = Product.objects.filter(branch_id=branch, name__iexact=name)
     if exclude_id is not None:
         queryset = queryset.exclude(pk=exclude_id)
     return queryset.exists()
@@ -49,6 +57,7 @@ def exists_by_name(name: str, *, exclude_id: int | None = None) -> bool:
 
 def create(
     *,
+    branch: str,
     name: str,
     category_id: int,
     unit_of_measure: UnitOfMeasure,
@@ -56,8 +65,9 @@ def create(
     sale_price_usd: Decimal,
     subcategory_id: int | None = None,
 ) -> Product:
-    """Inserta un producto activo."""
+    """Inserta un producto activo en la sucursal."""
     return Product.objects.create(
+        branch_id=branch,
         name=name,
         category_id=category_id,
         subcategory_id=subcategory_id,

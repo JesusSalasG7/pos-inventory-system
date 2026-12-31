@@ -65,7 +65,7 @@ def build_summary(session: CashSession) -> CashCountSummary:
     credit_cash_ves = collections.get((True, Currency.VES), ZERO)
     credit_electronic_ves = collections.get((False, Currency.VES), ZERO)
     bcv_rate = (
-        bcv_rate_service.get_cost_rate()
+        bcv_rate_service.get_cost_rate(session.branch_id)
         if electronic_sales_ves > ZERO or credit_electronic_ves > ZERO
         else None
     )

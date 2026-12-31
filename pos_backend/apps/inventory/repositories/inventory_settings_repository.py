@@ -1,13 +1,11 @@
-"""Acceso a datos de la configuración de inventario."""
+"""Acceso a datos de la configuración de inventario de cada sucursal."""
 
 from apps.inventory.models import InventorySettings
 
-SINGLETON_ID = 1
 
-
-def get() -> InventorySettings:
-    """Devuelve la configuración; la crea con los valores por defecto si no existe."""
-    settings, _ = InventorySettings.objects.get_or_create(pk=SINGLETON_ID)
+def get(branch: str) -> InventorySettings:
+    """Devuelve la configuración de la sucursal; la crea con valores por defecto si falta."""
+    settings, _ = InventorySettings.objects.get_or_create(branch_id=branch)
     return settings
 
 

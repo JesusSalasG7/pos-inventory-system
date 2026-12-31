@@ -13,12 +13,13 @@ RATE_OR_NULL = serializers.DecimalField(max_digits=14, decimal_places=4, allow_n
 
 
 class CustomerSerializer(serializers.ModelSerializer):
-    """Cliente con lo que debe en la sucursal consultada.
+    """Cliente de la sucursal con lo que debe en ella.
 
     `balance_ves` es el saldo en bolívares a la tasa del BCV del día
     (`payment_rate`): lo que pagaría hoy si abonara todo en bolívares.
     """
 
+    branch = serializers.CharField(source="branch_id", read_only=True)
     balance_usd = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
     overdue_usd = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
     open_credits = serializers.IntegerField(read_only=True)
@@ -30,6 +31,7 @@ class CustomerSerializer(serializers.ModelSerializer):
         model = Customer
         fields = [
             "id",
+            "branch",
             "name",
             "tax_id",
             "phone",
@@ -58,6 +60,7 @@ class CustomerSerializer(serializers.ModelSerializer):
 
 
 class CustomerCreateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     name = serializers.CharField(max_length=150)
     tax_id = serializers.CharField(max_length=20, required=False, allow_blank=True)
     phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
@@ -146,6 +149,7 @@ class CreditPaymentSerializer(serializers.ModelSerializer):
 
 
 class CreditPaymentCreateSerializer(serializers.Serializer):
+    branch = serializers.CharField(max_length=20, required=False)
     method = serializers.ChoiceField(choices=PaymentMethod.choices)
     currency = serializers.ChoiceField(choices=Currency.choices)
     amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0)

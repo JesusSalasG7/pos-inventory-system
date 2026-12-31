@@ -8,20 +8,17 @@ part of 'inventory_settings_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Configuración global de inventario: stock mínimo manual o dinámico.
-/// La cambia un MANAGER; al cambiarla se recargan catálogo y alertas.
+/// Configuración de inventario de la tienda activa: stock mínimo manual o dinámico.
 
 @ProviderFor(InventorySettingsController)
 final inventorySettingsControllerProvider =
     InventorySettingsControllerProvider._();
 
-/// Configuración global de inventario: stock mínimo manual o dinámico.
-/// La cambia un MANAGER; al cambiarla se recargan catálogo y alertas.
+/// Configuración de inventario de la tienda activa: stock mínimo manual o dinámico.
 final class InventorySettingsControllerProvider
     extends
         $AsyncNotifierProvider<InventorySettingsController, InventorySettings> {
-  /// Configuración global de inventario: stock mínimo manual o dinámico.
-  /// La cambia un MANAGER; al cambiarla se recargan catálogo y alertas.
+  /// Configuración de inventario de la tienda activa: stock mínimo manual o dinámico.
   InventorySettingsControllerProvider._()
     : super(
         from: null,
@@ -42,10 +39,9 @@ final class InventorySettingsControllerProvider
 }
 
 String _$inventorySettingsControllerHash() =>
-    r'1acf5406323c3bece6301558f57e1cfc20f48b68';
+    r'4202a341900f6d5a433a4e5d77880ab45a8474ef';
 
-/// Configuración global de inventario: stock mínimo manual o dinámico.
-/// La cambia un MANAGER; al cambiarla se recargan catálogo y alertas.
+/// Configuración de inventario de la tienda activa: stock mínimo manual o dinámico.
 
 abstract class _$InventorySettingsController
     extends $AsyncNotifier<InventorySettings> {

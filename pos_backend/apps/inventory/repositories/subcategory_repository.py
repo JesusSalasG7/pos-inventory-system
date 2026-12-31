@@ -1,4 +1,4 @@
-"""Acceso a datos de las subcategorías del catálogo."""
+"""Acceso a datos de las subcategorías del catálogo de una sucursal."""
 
 from django.db.models import QuerySet
 
@@ -6,10 +6,14 @@ from apps.inventory.models import Subcategory
 
 
 def list_subcategories(
-    *, only_active: bool = False, category_id: int | None = None
+    branch: str, *, only_active: bool = False, category_id: int | None = None
 ) -> QuerySet[Subcategory]:
-    """Lista las subcategorías ordenadas por nombre."""
-    queryset = Subcategory.objects.order_by("name", "id")
+    """Lista las subcategorías de la sucursal ordenadas por nombre."""
+    queryset = (
+        Subcategory.objects.select_related("category")
+        .filter(category__branch_id=branch)
+        .order_by("name", "id")
+    )
     if only_active:
         queryset = queryset.filter(active=True)
     if category_id is not None:
@@ -17,9 +21,12 @@ def list_subcategories(
     return queryset
 
 
-def get_by_id(subcategory_id: int) -> Subcategory | None:
-    """Devuelve la subcategoría o None si no existe."""
-    return Subcategory.objects.filter(pk=subcategory_id).first()
+def get_by_id(subcategory_id: int, *, branch: str | None = None) -> Subcategory | None:
+    """Devuelve la subcategoría (filtrada por sucursal si se indica) o None si no existe."""
+    queryset = Subcategory.objects.select_related("category").filter(pk=subcategory_id)
+    if branch is not None:
+        queryset = queryset.filter(category__branch_id=branch)
+    return queryset.first()
 
 
 def exists_by_name(category_id: int, name: str, *, exclude_id: int | None = None) -> bool:

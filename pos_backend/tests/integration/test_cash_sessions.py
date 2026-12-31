@@ -66,7 +66,7 @@ def test_manager_must_choose_branch(manager: User) -> None:
     assert session.branch_id == LAS_AMERICAS
 
 
-def test_cannot_open_second_session(supervisor: User) -> None:
+def test_cannot_open_second_session_in_same_branch(supervisor: User) -> None:
     first = cash_session_service.open_session(
         user=supervisor, branch=None, opening_float=Decimal("0")
     )
@@ -79,6 +79,34 @@ def test_cannot_open_second_session(supervisor: User) -> None:
     assert exc_info.value.meta["cash_session_id"] == first.pk
 
 
+def test_manager_can_open_and_close_independent_sessions_per_branch(manager: User) -> None:
+    from tests.factories import ExchangeRateFactory
+
+    ExchangeRateFactory(branch=VILLA_LIBERTAD, usd_to_ves_rate=Decimal("100.0000"))
+    ExchangeRateFactory(branch=LAS_AMERICAS, usd_to_ves_rate=Decimal("100.0000"))
+
+    vl = cash_session_service.open_session(
+        user=manager, branch=VILLA_LIBERTAD, opening_float=Decimal("10.00")
+    )
+    la = cash_session_service.open_session(
+        user=manager, branch=LAS_AMERICAS, opening_float=Decimal("25.00")
+    )
+
+    assert vl.pk != la.pk
+    assert cash_session_service.get_open_session(manager, VILLA_LIBERTAD) == vl
+    assert cash_session_service.get_open_session(manager, LAS_AMERICAS) == la
+
+    cash_session_service.close_session(
+        session_id=vl.pk,
+        user=manager,
+        counted_amount_usd=Decimal("10.00"),
+        counted_amount_ves=Decimal("0.00"),
+    )
+    with pytest.raises(NoOpenSessionError):
+        cash_session_service.get_open_session(manager, VILLA_LIBERTAD)
+    assert cash_session_service.get_open_session(manager, LAS_AMERICAS) == la
+
+
 def test_integrity_error_from_race_is_translated(
     supervisor: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -88,7 +116,7 @@ def test_integrity_error_from_race_is_translated(
     lookups = iter([None, existing])
     monkeypatch.setattr(
         "apps.cash_sessions.repositories.cash_session_repository.get_open_by_user",
-        lambda user_id: next(lookups),
+        lambda user_id, branch=None, *, lock=False: next(lookups),
     )
 
     with pytest.raises(DomainError) as exc_info:
@@ -279,7 +307,7 @@ def test_summary_electronic_bcv_usd_ignores_manual_rate(
 ) -> None:
     ExchangeRateFactory(usd_to_ves_rate=Decimal("150.0000"), source=RateSource.BCV)
     ExchangeRateFactory(usd_to_ves_rate=Decimal("300.0000"), source=RateSource.MANUAL)
-    pricing_settings_service.update_settings(rate_mode=RateMode.MANUAL)
+    pricing_settings_service.update_settings(VILLA_LIBERTAD, rate_mode=RateMode.MANUAL)
     monkeypatch.setattr(bcv_rate_service, "get_bcv_rate", lambda: None)
     session = make_busy_session(supervisor)
 

@@ -1,9 +1,7 @@
-"""Tasa oficial del BCV: consulta en DolarApi y sincronización automática.
+"""Tasa oficial del BCV: consulta en DolarApi y sincronización por sucursal.
 
-`get_bcv_rate` sirve la tasa como referencia, con caché. `get_cost_rate` da la
-que valora el costo de una venta. `sync_active_rate` la registra como tasa
-activa cada vez que el BCV publica una nueva; lo ejecuta el comando programado
-`sync_bcv_rate`.
+`get_bcv_rate` es compartida (la tasa oficial es una sola para todo el país).
+`get_cost_rate` y `sync_active_rate` operan por sucursal según su `RateMode`.
 """
 
 import json
@@ -40,11 +38,7 @@ RETRY_CACHE_KEY = "exchange_rate:bcv_rate:retry_wait"
 
 
 def get_bcv_rate() -> BcvRate | None:
-    """Devuelve la tasa oficial del BCV, consultando la API como mucho cada 6 horas.
-
-    Nunca lanza una excepción: si la API falla o su JSON cambia, registra el
-    error y devuelve la última tasa conocida, o None si nunca se obtuvo una.
-    """
+    """Devuelve la tasa oficial del BCV, consultando la API como mucho cada 6 horas."""
     cached: BcvRate | None = cache.get(CACHE_KEY)
     if cached is not None:
         return cached
@@ -75,24 +69,18 @@ def get_bcv_rate_or_fail() -> BcvRate:
     return bcv_rate
 
 
-def get_cost_rate() -> Decimal | None:
-    """Devuelve la tasa del BCV con la que se pasa a bolívares el costo de una venta.
+def get_cost_rate(branch: str) -> Decimal | None:
+    """Devuelve la tasa del BCV con la que se valora el costo en la sucursal.
 
-    El costo se valora siempre con el BCV, aunque el negocio venda con su
-    propia tasa (`RateMode.MANUAL`) o un MANAGER haya fijado una manual.
-
-    - En modo BCV es la última tasa de origen BCV registrada, que mantiene al
-      día la sincronización. Si nunca se registró una, se consulta al BCV.
-    - En modo MANUAL la sincronización no registra nada, así que se consulta
-      al BCV (con caché) y, si falla, vale la última registrada.
-
-    Nunca lanza una excepción: devuelve None si no hay ninguna tasa del BCV.
+    El costo se valora siempre con el BCV, aunque la sucursal venda con tasa
+    propia (`RateMode.MANUAL`). Nunca lanza una excepción: devuelve None si no
+    hay ninguna tasa del BCV disponible.
     """
     # Import local: pricing_settings_service llama a su vez a este módulo.
     from apps.exchange_rate.services import pricing_settings_service
 
-    registered = exchange_rate_repository.get_latest_by_source(RateSource.BCV)
-    follows_bcv = pricing_settings_service.get_settings().rate_mode == RateMode.BCV
+    registered = exchange_rate_repository.get_latest_by_source(branch, RateSource.BCV)
+    follows_bcv = pricing_settings_service.get_settings(branch).rate_mode == RateMode.BCV
     if follows_bcv and registered is not None:
         return registered.usd_to_ves_rate
 
@@ -102,29 +90,45 @@ def get_cost_rate() -> Decimal | None:
     return registered.usd_to_ves_rate if registered is not None else None
 
 
-def sync_active_rate(*, replace_manual: bool = False) -> ExchangeRate | None:
-    """Registra la tasa del BCV como tasa activa si el BCV publicó una nueva.
-
-    Consulta siempre al BCV, sin pasar por la caché. Compara contra la última
-    tasa de origen BCV registrada, no contra la activa: así una tasa manual de
-    un MANAGER se respeta hasta que el BCV publique la siguiente.
-
-    Si el negocio vende con su propia tasa (`RateMode.MANUAL`) no registra
-    nada: el BCV no reemplaza la tasa del MANAGER.
-
-    Con `replace_manual` compara contra la tasa activa, sea cual sea su
-    origen: la del BCV pasa a ser la activa aunque no haya cambiado. Lo usa
-    `pricing_settings_service` al volver del modo manual al del BCV.
-
-    Devuelve la tasa creada, o None si no había nada que registrar. Lanza
-    `bcv_rate_unavailable` (503) si no se pudo consultar: no se registra nada.
-    """
+def sync_active_rate(branch: str, *, replace_manual: bool = False) -> ExchangeRate | None:
+    """Registra la tasa del BCV en la sucursal si está en modo BCV y publicó una nueva."""
     # Import local: pricing_settings_service llama a su vez a esta función.
     from apps.exchange_rate.services import pricing_settings_service
 
-    if pricing_settings_service.get_settings().rate_mode == RateMode.MANUAL:
+    if pricing_settings_service.get_settings(branch).rate_mode == RateMode.MANUAL:
         return None
 
+    bcv_rate = _fetch_and_cache_bcv_rate()
+    return _record_bcv_rate(branch, bcv_rate, replace_manual=replace_manual)
+
+
+def sync_all_bcv_branches() -> dict[str, ExchangeRate | None]:
+    """Consulta el BCV una sola vez y sincroniza todas las sucursales activas en modo BCV."""
+    from apps.branches.services import branch_service
+    from apps.exchange_rate.services import pricing_settings_service
+
+    active_codes = branch_service.get_active_codes()
+    bcv_branches = [
+        code
+        for code in active_codes
+        if pricing_settings_service.get_settings(code).rate_mode == RateMode.BCV
+    ]
+    if not bcv_branches:
+        return {}
+
+    bcv_rate = _fetch_and_cache_bcv_rate()
+    return {code: _record_bcv_rate(code, bcv_rate, replace_manual=False) for code in bcv_branches}
+
+
+def seed_branch_from_bcv(branch: str) -> ExchangeRate | None:
+    """Siembra la tasa inicial de una sucursal nueva usando el BCV en caché/red si está."""
+    bcv_rate = get_bcv_rate()
+    if bcv_rate is None:
+        return None
+    return _record_bcv_rate(branch, bcv_rate, replace_manual=False)
+
+
+def _fetch_and_cache_bcv_rate() -> BcvRate:
     try:
         bcv_rate = _fetch_bcv_rate()
     except (requests.RequestException, ValueError, TypeError, KeyError, InvalidOperation) as exc:
@@ -136,13 +140,18 @@ def sync_active_rate(*, replace_manual: bool = False) -> ExchangeRate | None:
         ) from exc
     cache.set(CACHE_KEY, bcv_rate, CACHE_SECONDS)
     cache.set(LAST_KNOWN_CACHE_KEY, bcv_rate, None)
+    return bcv_rate
 
+
+def _record_bcv_rate(
+    branch: str, bcv_rate: BcvRate, *, replace_manual: bool
+) -> ExchangeRate | None:
     effective_date = timezone.localtime(bcv_rate.updated_at).date()
     with transaction.atomic():
         last = (
-            exchange_rate_repository.get_latest()
+            exchange_rate_repository.get_latest(branch)
             if replace_manual
-            else exchange_rate_repository.get_latest_by_source(RateSource.BCV)
+            else exchange_rate_repository.get_latest_by_source(branch, RateSource.BCV)
         )
         if (
             last is not None
@@ -152,6 +161,7 @@ def sync_active_rate(*, replace_manual: bool = False) -> ExchangeRate | None:
         ):
             return None
         return exchange_rate_repository.create(
+            branch=branch,
             usd_to_ves_rate=bcv_rate.rate,
             source=RateSource.BCV,
             effective_date=effective_date,

@@ -244,14 +244,4 @@ void main() {
       expect(manual.createdAt.toUtc(), DateTime.utc(2026, 10, 6, 15));
     });
   });
-
-  test('el stock de las demás tiendas excluye a la tienda activa', () async {
-    final container = await readyContainer();
-
-    final stock = await container.read(otherBranchesStockProvider.future);
-
-    expect(stock.keys, [lasAmericas]);
-    expect(stock[lasAmericas]![1], dec('7.25'));
-    expect(stock[lasAmericas]![2], isNull);
-  });
 }
